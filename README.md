@@ -1,10 +1,51 @@
-# One Bell
+# ![One Bell — Self-hosted kettlebell coach. Pick a workout. Follow every rep.](docs/images/one-bell.png)
 
-A coach for training with a single kettlebell. It deals you three workouts every day, shows each exercise on a 3D figure you can turn around, runs the timer, and remembers which muscles still need a rest.
+**One kettlebell, a little floor space, and a browser.** One Bell suggests three workouts each day, shows you how to do every move, and talks you through the set. Tomorrow’s picks take today’s effort into account.
+
+[Quick start](#quick-start) · [Camera coaching](docs/camera.md) · [Voice guide](docs/voice.md) · [Development](#develop) · [Releases](https://github.com/PrymalInstynct/one-bell/releases)
+
+## What should I train today?
+
+Tell One Bell which bells you own and how much time you have. **Today** offers a best fit, something different, and a shorter option. Swipe to switch, swap a move, or deal yourself a fresh hand.
+
+![Today in dark mode. Robin has a 16 kg bell and can choose On the Minute, Quick Burn, or Pocket Rocket alongside a recovery estimate and a weekly goal.](docs/images/today.png)
+
+Choose from **12 workout formats**. Pair strength moves, race the clock in intervals, or let a deck of cards decide the next set. Most sessions include a warm-up and stretches for the muscles you used.
+
+## See the move. Hear the cue. Count the reps.
+
+![Three phone screens showing the exercise library, a timed two-hand swing with 38 seconds remaining, and a goblet squat practice session with the cue “Sit a little deeper.”](docs/images/training.png)
+
+*These screens use sample profiles. The camera example uses a simulated video feed.*
+
+**Learn the movement.** Drag the 3D figure to see a swing from the side. Step through the hip hinge, see which muscles are working, and check common mistakes. The library includes 42 strength moves, 12 warm-ups, and 12 stretches. The demos run locally. Optional YouTube tutorials need internet access.
+
+**Keep both hands on the bell.** [Heart and Michael](docs/voice.md) announce the next move, rep target, and time remaining. Choose how much coaching you want and slow the voice down if you like. Adjust rests mid-workout or end early and keep the work you finished.
+
+**Get feedback on your next rep.** Turn on the [optional camera](docs/camera.md) to count reps and get form cues on 39 of the 42 strength moves. It’s off by default. Your browser processes the video on your device and sends only workout statistics to your server.
+
+## See what’s changing
+
+![Progress in dark mode. Robin’s training log shows weekly minutes, a calendar of training days, and totals for 29 workouts and 1,071 swings.](docs/images/progress.png)
+
+- **Recovery** — The body map highlights muscles you’ve worked recently. One Bell uses that estimate to plan the next session. You can read the reasoning in *What this is based on*.
+- **Personal records** — Turn on **Beat your best** to compare your pace with a previous effort using the same bell. Weekly goals, quests, and collectible bells give you smaller milestones along the way.
+- **Shared households** — Each person gets their own plan, history, and paused workout. See the household’s combined training time for the week.
+
+<details>
+<summary><strong>Workout controls and preferences</strong></summary>
+
+- Flag sore joints and like or hide exercises to shape future suggestions.
+- In **Every minute**, tap **Done** after your reps to rest until the next minute. If time runs out, only camera-counted reps are saved. Timed holds end automatically.
+- Set rest periods between exercises, sets, and rounds. Longer rests can mean fewer rounds to fit the time available. Use the timer button to change the remaining rests.
+- Quick settings pause the workout. Focus mode keeps the next move visible. On a wide screen you can see the timeline and compare the demonstration with your camera view.
+- Use **End** to save a partial set or skip to stretching. Switch profiles from **Today** or **Settings**. Voice, sound, camera, and screen preferences stay with the device.
+
+</details>
 
 ## Quick start
 
-Run the published image with Docker and a named volume for its database:
+Run the image with Docker. The named volume keeps your profiles and workouts across container updates.
 
 ```bash
 docker volume create one-bell-data
@@ -14,27 +55,28 @@ docker run -d --name one-bell \
   ghcr.io/prymalinstynct/one-bell:latest
 ```
 
-Open <http://localhost:8080>. For camera access, use `localhost` or serve the app over HTTPS; browsers block camera access on ordinary HTTP network addresses. The app has no sign-in, so anyone who can open it can see and change every profile. Keep it on a trusted network.
+Open <http://localhost:8080>, create a profile, and choose your bell. The command above keeps the app on this computer. For camera access from a phone, serve the app over HTTPS on your trusted network.
+
+> **There’s no sign-in.** Anyone who can reach the app can see and change every profile. Keep it off the public internet.
 
 To build locally, run `docker build -t one-bell .` from the repository and use `one-bell` in place of the registry image above.
 
-## Features
+## Run
 
-- **Exercises:** strength moves, warm-up drills and stretches. Each has steps, common mistakes with their fix, the muscles it works, and a video from a coach on YouTube. The figure works without the internet, the videos do not.
-- **Workouts:** twelve kinds, from strength pairs to a deck of cards. Most start with a warm-up and end with stretches for the muscles you used. In **Every minute**, tap **Done** when you finish your reps and rest until the next minute. If time runs out, only camera-counted reps are saved. Timed holds end automatically. Exercises can be swapped, liked, hidden or avoided because of a sore joint.
-- **Today and Progress** — Swipe the workout title to switch workouts or drag the figure to rotate it. Check recovery and weekly progress on Today. Expand charts on smaller screens and choose a date range to explore past workouts.
-- **Workout controls** — Quick settings pause the workout while you adjust sound, camera or rests. Focus mode keeps the next move visible and works even without browser fullscreen. On desktop, follow the workout timeline and compare your camera view with the demonstration side by side.
-- **Adaptive coaching:** choose Minimal, Standard or Detailed in Voice settings. Hear a sample before training.
-- **Beat your best:** challenges and timed density workouts can show your average pace against your best score for the same workout and bell. During work, see whether you are on, ahead of or behind that pace. Your first saved score sets the target. Turn **Beat your best** off before starting to hide it.
-- **Rest:** choose how long to rest between exercises, sets and rounds, in Settings for every workout or on the page before a workout for that one. Longer rests mean fewer rounds where the workout allows it, so it still fits your time. During a workout, the timer button at the top changes the rests that are still to come.
-- **Stopping early:** "End" saves what you have done so far, also in the middle of a set, or skips to the stretches.
-- **Camera:** a webcam or phone camera counts your repetitions, ends the set and shows after each one whether it was clean, or what to change. It also says so when you do something else entirely. Clean ones in a row make a chain that pays extra points. The pose model comes with the app and runs in your browser, so no picture leaves the device. Off until you turn it on. See [docs/camera.md](docs/camera.md).
-- **Voice:** two recorded voices, Heart and Michael, announce the move and rep target, timed-set progress, and camera counts and streaks, at normal or slower speed. They come with the app and sound the same on every device. See [docs/voice.md](docs/voice.md).
-- **Recovery:** every set tires the muscles it uses, and about half of that is gone after a day. Tired muscles are left alone. This is our own estimate, not a measurement.
-- **Reasons to come back:** weekly goals with spare weeks, daily quests, levels, badges, bells to collect, challenges with records, and minutes for the whole household.
-- **Several people:** the name at the top of Today, or "Switch user" in Settings, changes who is training. A paused workout waits for the person who paused it. With more than one person the app asks who is training every time it starts; "Ask who is training" in Settings turns that off for a device. With one person it never asks.
-- **Settings:** everything that can be changed is in one place, in the main menu. Voice, sounds, camera and screen belong to the device, the rest to the person.
-- **Evidence:** the page "What this is based on" links every claim to its study or coach, and says which parts are our own guesses.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8080` | Port of the web server |
+| `DB` | `/data/onebell.db` in the image | The SQLite file with profiles and workouts |
+| `ALLOWED_HOSTS` | empty, allows all | Names and addresses the app answers to, separated by commas |
+| `TZ` | the container's | Time zone for the server. Days and weeks follow the clock of the phone |
+
+The container runs as an unprivileged user and only writes to `/data`. `/healthz` answers `ok` when the database can be read.
+
+The database is brought up to date at startup. An older app refuses a newer database, so a rollback across a database change needs the backup from before the update. To change the database, add an entry to `MIGRATIONS` in `server/store.js` and leave the old ones alone. One person's data can be downloaded in Settings.
+
+## Contributing
+
+This repository receives updates from the maintainer’s private development repository. Issues and pull requests are welcome on GitHub. The maintainer applies accepted changes upstream so the next sync includes them. Merging directly into GitHub’s `main` pauses automatic updates until the two copies are reconciled.
 
 ## Develop
 
@@ -61,7 +103,7 @@ New exercises: see [docs/adding-moves.md](docs/adding-moves.md).
 
 ## Release
 
-GitHub Actions runs the tests on changes and, when a change is published from `main`, builds the container and starts it for a smoke test. A successful release publishes the image to [GHCR](https://github.com/PrymalInstynct/one-bell/pkgs/container/one-bell), tags the image with `X.Y.Z` and `latest`, creates a `vX.Y.Z` Git tag, and publishes a [GitHub release](https://github.com/PrymalInstynct/one-bell/releases) with notes. Commit messages choose the next version:
+GitHub Actions runs the tests on changes and, when a change is published from `main`, builds the container and starts it for a smoke test. A successful release publishes the image to [GHCR](https://github.com/PrymalInstynct/one-bell/pkgs/container/one-bell), tags the image with `X.Y.Z` and `latest`, creates a `vX.Y.Z` Git tag, and publishes a [GitHub release](https://github.com/PrymalInstynct/one-bell/releases) with notes. Commit messages determine the next version.
 
 | Commits since the last version | New version |
 | --- | --- |
@@ -70,17 +112,4 @@ GitHub Actions runs the tests on changes and, when a change is published from `m
 | Anything else, dependency updates included | Patch |
 | Only `docs:`, `test:` or `ci:` | None |
 
-A published version never changes. Use `latest` for the newest release or pin a numbered image tag to stay on a specific version. See the [GitHub releases](https://github.com/PrymalInstynct/one-bell/releases) for release notes.
-
-## Run
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | `8080` | Port of the web server |
-| `DB` | `/data/onebell.db` in the image | The SQLite file with profiles and workouts |
-| `ALLOWED_HOSTS` | empty, allows all | Names and addresses the app answers to, separated by commas |
-| `TZ` | the container's | Time zone for the server. Days and weeks follow the clock of the phone |
-
-The container runs as an unprivileged user and only writes to `/data`. `/healthz` answers `ok` when the database can be read.
-
-The database is brought up to date at startup. An older app refuses a newer database, so a rollback across a database change needs the backup from before the update. To change the database, add an entry to `MIGRATIONS` in `server/store.js` and leave the old ones alone. One person's data can be downloaded in Settings.
+A published version never changes. Use `latest` for the newest release or pin a numbered image tag to stay on a specific version.

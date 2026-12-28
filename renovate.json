@@ -1,13 +1,55 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard — One Bell SCA",
+    "labels": ["dependencies", "renovate"],
+    "osvVulnerabilitySummary": "all"
+  },
   "timezone": "America/Denver",
+  "rebaseWhen": "conflicted",
+  "branchPrefix": "renovate/",
+  "commitMessagePrefix": "chore(deps):",
+  "prCreation": "immediate",
+  "prConcurrentLimit": 30,
+  "prHourlyLimit": 10,
+  "labels": ["dependencies", "security"],
+  "automerge": true,
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "osvVulnerabilityAlerts": true,
+  "minimumReleaseAge": "5 days",
+  "internalChecksFilter": "strict",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-7 * * 1"],
+    "commitMessageAction": "Refresh",
+    "automerge": true,
+    "platformAutomerge": true
+  },
+  "enabledManagers": [
+    "npm",
+    "dockerfile",
+    "gitlabci",
+    "custom.regex"
+  ],
+  "npm": {
+    "managerFilePatterns": ["/^package\\.json$/"],
+    "rangeStrategy": "pin"
+  },
+  "dockerfile": {
+    "managerFilePatterns": ["/^Dockerfile$/"],
+    "pinDigests": true
+  },
+  "gitlabci": {
+    "managerFilePatterns": ["/^\\.gitlab-ci\\.yml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
       "description": "Kokoro ONNX model release tag in scripts/voice.py (git-tags needs no GitHub token)",
-      "managerFilePatterns": [
-        "/^scripts/voice\\.py$/"
-      ],
+      "managerFilePatterns": ["/^scripts/voice\\.py$/"],
       "matchStrings": [
         "SOURCE\\s*=\\s*\"https://github\\.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v(?<currentValue>[\\d.]+)/\""
       ],
@@ -20,9 +62,7 @@
     {
       "customType": "regex",
       "description": "Python packages pinned in scripts/voice.py PEP 723 metadata",
-      "managerFilePatterns": [
-        "/^scripts/voice\\.py$/"
-      ],
+      "managerFilePatterns": ["/^scripts/voice\\.py$/"],
       "matchStrings": [
         "\"(?<depName>[a-z][a-z0-9-]*)==(?<currentValue>\\d[\\w.]*)\""
       ],
@@ -31,18 +71,51 @@
   ],
   "packageRules": [
     {
+      "matchManagers": ["npm"],
+      "addLabels": ["javascript"]
+    },
+    {
+      "matchManagers": ["dockerfile", "gitlabci"],
+      "addLabels": ["docker"],
+      "pinDigests": true
+    },
+    {
+      "matchPackageNames": ["node"],
+      "matchManagers": ["dockerfile", "gitlabci"],
+      "allowedVersions": "<25",
+      "commitMessageTopic": "Node.js 24 base images"
+    },
+    {
+      "description": "Everything minor that ends up in the image: one weekly merge request, one release",
+      "matchManagers": ["npm", "dockerfile"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "weekly updates",
+      "groupSlug": "weekly",
+      "schedule": ["* 0-7 * * 1"]
+    },
+    {
+      "description": "Keep CI Node image aligned with Dockerfile in the same weekly merge request",
+      "matchManagers": ["gitlabci"],
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "weekly updates",
+      "groupSlug": "weekly",
+      "schedule": ["* 0-7 * * 1"]
+    },
+    {
+      "description": "CI tools don't change the published image, so they must not trigger a release",
+      "matchManagers": ["gitlabci"],
+      "matchPackageNames": ["!node"],
+      "commitMessagePrefix": "ci(deps):"
+    },
+    {
       "description": "Kokoro model release tags: Renovate bumps only the tag; verify release notes and update pinned SHA-256 hashes before merging",
-      "matchPackageNames": [
-        "https://github.com/thewh1teagle/kokoro-onnx"
-      ],
+      "matchPackageNames": ["https://github.com/thewh1teagle/kokoro-onnx"],
       "groupName": "kokoro-voice-models",
       "groupSlug": "kokoro-voice-models",
       "automerge": false,
       "commitMessagePrefix": "ci(deps):",
-      "addLabels": [
-        "python",
-        "voice"
-      ],
+      "addLabels": ["python", "voice"],
       "prBodyNotes": [
         "**Before merging:** inspect the upstream release notes and asset names, run `python3 scripts/voice.py --update-checksums` on this branch, and commit the updated SHA-256 hashes.",
         "**Optional:** run `uv run scripts/voice.py --all` if you want to regenerate `src/voice/*.bin` with the new model weights (commit regenerated recordings with `feat:` or `fix:` to trigger an app release)."
@@ -50,35 +123,25 @@
     },
     {
       "description": "Dev-only voice generator Python packages in scripts/voice.py",
-      "matchManagers": [
-        "custom.regex"
-      ],
-      "matchDatasources": [
-        "pypi"
-      ],
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["pypi"],
       "groupName": "kokoro-voice-tools",
       "groupSlug": "kokoro-voice-tools",
       "automerge": false,
       "commitMessagePrefix": "ci(deps):",
-      "addLabels": [
-        "python",
-        "voice"
-      ],
+      "addLabels": ["python", "voice"],
       "prBodyNotes": [
         "**Before merging:** verify `uv run scripts/voice.py` still works with the updated package versions (especially if `kokoro-onnx` changed its model contract)."
       ]
     },
     {
-      "matchUpdateTypes": [
-        "major"
-      ],
+      "matchUpdateTypes": ["major"],
       "automerge": false,
-      "addLabels": [
-        "major-update"
-      ]
+      "addLabels": ["major-update"]
     }
   ],
-  "enabledManagers": [
-    "custom.regex"
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/dist/**"
   ]
 }

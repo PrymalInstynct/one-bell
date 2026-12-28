@@ -4,12 +4,15 @@
 // A step: { do: 'work', move, side, reps | seconds, window?, card?, note? } or { do: 'rest', seconds }.
 import { MOVES } from '../data/moves.js';
 import { duration } from '../figure/solve.js';
+import { shifting } from './turns.js';
 
 /** Seconds for one repetition, from the demonstration. */
 export const pace = m => duration(m.frames) / m.beats;
 /** Seconds a step takes, about. */
 export const time = s => (s.do === 'rest' ? s.seconds : s.window ?? s.seconds ?? s.reps * pace(MOVES[s.move]) + 5);
-export const total = steps => steps.reduce((sum, s) => sum + time(s), 0);
+export const worked = steps => steps.reduce((sum, s) => sum + time(s), 0);
+/** The same with the time to change sides and to get down or up. */
+export const total = steps => worked(steps) + shifting(steps);
 /** Repetitions and share of a full set in one work step. Two sides make one set. In a set on time they are `counted` by the camera, or a guess. */
 export const measure = (s, spent = s.seconds) => {
   const m = MOVES[s.move], timed = s.seconds != null;
@@ -79,7 +82,7 @@ export const FORMATS = {
     name: 'Intervals', family: 'engine', min: 10, icon: '40/20', line: 'Work against the clock, breathe, next station.',
     about: 'Move well at a pace you can repeat in the last round. Quality first, then speed.',
     names: ['Round and Round', 'Pressure Cooker', 'Six Stations', 'Heart of Iron', 'Carousel'],
-    pick: c => [c.one(['hinge'], brisk), c.one(UPPER, quick), c.one(['squat'], quick), c.one(TRUNK, quick), c.one(['hinge', 'squat'], brisk), ...(c.long ? [c.one([...UPPER, ...TRUNK], quick)] : [])],
+    pick: c => [c.one(['hinge'], brisk), c.one(UPPER, quick), c.one(['squat'], quick), c.one(TRUNK, quick), ...(c.seconds > 420 ? [c.one(['hinge', 'squat'], brisk)] : []), ...(c.long ? [c.one([...UPPER, ...TRUNK], quick)] : [])],
     make: (c, m) => {
       const [on, off] = c.tier === 1 ? [30, 30] : c.rng.pick([[40, 20], [30, 15], [40, 25]]);
       const pause = c.rest('exercise', off);
@@ -128,7 +131,7 @@ export const FORMATS = {
     about: 'The hardest sets come first, when you are fresh. Every round is shorter than the last.',
     names: ['Ten to One', 'Lift Off', 'Downhill', 'T Minus Ten', 'The Slide'],
     pick: c => [c.one(['hinge'], x => both(x) && quick(x)) ?? c.one(LOWER, both), c.one(['squat', 'push'], x => both(x) && quick(x)) ?? c.one(['pull'], both), ...(c.seconds > 900 ? [c.one(['pull', 'core'], x => both(x) && quick(x) && x.unit === 'reps')] : [])],
-    make: (c, m) => { const each = m.reduce((s, x) => s + pace(x), 0), top = [10, 9, 8, 7, 6, 5].find(n => (n * (n + 1)) / 2 * each + n * (5 * m.length + (c.wish('exercise') ?? 0) * (m.length - 1) + (c.wish('round') ?? 12)) < c.seconds * 1.15) ?? 5;
+    make: (c, m) => { const each = m.reduce((s, x) => s + pace(x), 0), turns = shifting([...between(m.map(x => work(x, 1)), [{ do: 'rest', seconds: c.wish('exercise') ?? 0 }]), { do: 'rest', seconds: c.wish('round') ?? 12 }, ...work(m[0], 1)]), top = [10, 9, 8, 7, 6, 5].find(n => (n * (n + 1)) / 2 * each + n * (5 * m.length + (c.wish('exercise') ?? 0) * (m.length - 1) + (c.wish('round') ?? 12) + turns) < c.seconds * 1.15) ?? 5;
       return [{ name: 'Countdown', steps: Array.from({ length: top }, (_, i) => [...between(m.map(x => work(x, top - i)), c.rest('exercise', 0)), ...(i < top - 1 ? c.rest('round', top - i > 5 ? 20 : 12) : [])].map(s => ({ ...s, round: i + 1, rounds: top }))).flat() }]; },
   },
   cards: {

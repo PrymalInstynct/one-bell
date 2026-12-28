@@ -2,13 +2,21 @@
 
 The coach speaks with recordings, not with the voice of the browser: that one differs on every device, and on some it is hard to understand. The recordings were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open speech model (Apache 2.0). It runs on your own computer when you record, and never on the server or the phone.
 
-- **`src/voice/lines.js`** has every sentence the coach can say, and puts announcements together from them: "Rest.", "Next: Goblet squat.", "8 reps."
+- **`src/voice/lines.js`** has every sentence the coach can say, and puts announcements together from them: "Rest.", "Switch sides.", "Next: Goblet squat.", "8 reps."
 - **`src/voice/*.bin`** are the recordings: one file for each voice and speed, with a list of its sentences and an MP3 for each. The app loads the chosen one when it opens and keeps it in memory, so it goes on talking without a connection.
 - **`src/app/sound.js`** plays them. When a sentence has no recording, or the file did not load, the browser's own voice says it.
 
-The coach announces the exercise and target, calls out pauses, and reminds you what to do when you resume. The uneven push-up challenge includes a reminder to switch hands halfway through. The final countdown uses beeps. The camera can call out rep counts and clean streaks through 999 using recorded number clips.
+The coach announces the exercise and target, calls out pauses, and reminds you what to do when you resume. The uneven push-up challenge includes a reminder to switch hands halfway through. The final countdown uses beeps, and then the coach says "Go!".
+
+Between the warm-up, the exercises and the stretches the coach says which part is over and which one comes, after a chime that sounds nowhere else. It also says when to switch sides, get down on the floor or stand up.
+
+With the camera on, the coach counts your reps. Clean reps in a row are announced when the next rest begins, because during the set they would drown the next numbers. In a rest with less than 8 seconds left they wait for the next one.
 
 In Every minute workouts, tap **Done** when you finish your reps. If the minute ends first, only reps counted by the camera are saved. A timed hold switches to rest automatically. The next set starts on the next minute.
+
+## Several recordings of one word
+
+Kokoro has no setting for intonation: the same text gives the same recording every time. So the numbers from 1 to 60 and "Go!" have four recordings each, called `7`, `7~2`, `7~3` and `7~4`. The extra ones borrow about a third of a related voice and change the pace a little (`TAKES` in `scripts/voice.py`). The app picks one at random for every rep, and never the same take twice running. Counted breaths always use the first one, because they have to keep time.
 
 ## Adaptive coaching
 

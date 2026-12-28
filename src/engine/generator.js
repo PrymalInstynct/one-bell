@@ -1,7 +1,7 @@
 // Builds workouts from what is rested, what was done lately, the goal and the time.
 import { MOVES, list } from '../data/moves.js';
 import { DAY } from './days.js';
-import { FORMATS, TESTS, measure, total } from './formats.js';
+import { FORMATS, TESTS, measure, total, worked } from './formats.js';
 import { random } from './random.js';
 import { MUSCLES, readiness, readyFor } from './recovery.js';
 import { LEVELS, allowed, careful, target } from './skills.js';
@@ -64,13 +64,13 @@ function warmup(c, moves, seconds) {
   const patterns = [...new Set(moves.map(m => m.pattern))], safe = c.safe('warmup'), preferred = c.rng.next() < 0.6 ? 'jumping-jack' : 'arm-circle';
   const start = safe.find(m => m.id === preferred) ?? safe.find(m => ['jumping-jack', 'arm-circle'].includes(m.id)) ?? safe[0];
   const steps = start ? clock(start, 30, 'warm') : [];
-  for (const m of c.drills(patterns, 6)) { if (m === start) continue; const next = clock(m, m.sides === 2 ? 20 : 30, 'warm'); if (total([...steps, ...next]) > seconds + 10 && steps.length > 1) break; steps.push(...next); }
+  for (const m of c.drills(patterns, 6)) { if (m === start) continue; const next = clock(m, m.sides === 2 ? 20 : 30, 'warm'); if (worked([...steps, ...next]) > seconds + 10 && steps.length > 1) break; steps.push(...next); }
   if (seconds > 150) { const first = moves.find(m => m.unit === 'reps' && m.pattern !== 'skill'); if (first) steps.push(...clock(first, first.sides === 2 ? 20 : 30, 'warm').map(s => ({ ...s, note: 'Practice set: easy and exact' }))); }
   return steps;
 }
 function cooldown(c, muscles, seconds) {
   const steps = [];
-  for (const m of c.stretches(8, muscles)) { const next = clock(m, 30, 'stretch'); if (total([...steps, ...next]) > seconds - 20 && steps.length) break; steps.push(...next); }
+  for (const m of c.stretches(8, muscles)) { const next = clock(m, 30, 'stretch'); if (worked([...steps, ...next]) > seconds - 20 && steps.length) break; steps.push(...next); }
   if (seconds > 150 && c.safe('stretch').includes(MOVES['box-breathing'])) steps.push({ do: 'work', move: 'box-breathing', side: null, seconds: 48, soft: 'stretch' });
   return steps;
 }

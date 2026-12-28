@@ -7,6 +7,10 @@ export const chains = marks => marks.split(BREAK).map(cleanOf);
 /** Clean repetitions in a row up to now. */
 export const chain = marks => chains(marks).at(-1);
 
+export const WORTH = 3; // from here on a chain is worth saying
+/** The chain to announce in a rest, given how many marks were there the last time: 0 when nothing clean came since, or too little. */
+export const news = (marks, heard) => { const n = chain(marks); return n >= WORTH && marks.slice(heard).includes('c') ? n : 0; };
+
 export const LINK = 5; // every fifth one in a row pays
 export const MOST = 100; // points in one workout
 /** Points for a chain of `n`: 2 for the first five, 4 for the next, then 6, 8, and 10 from there on. */

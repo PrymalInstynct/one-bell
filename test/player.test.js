@@ -5,6 +5,7 @@ import { MOVES } from '../src/data/moves.js';
 import { duration, pose } from '../src/figure/solve.js';
 import { announce } from '../src/voice/lines.js';
 import { back, breath, canStretch, direct, done, end, limit, marks, progress, rests, saw, setRest, skip, start, stretch, summary, tick, upcoming, withCount } from '../src/engine/player.js';
+import { NEED, SECTION, shift, shifting } from '../src/engine/turns.js';
 
 const who = { level: 'expert', goal: 'balance', bell: 16, avoid: [] };
 const make = (format, minutes = 12) => build(who, [], { format, minutes, seed: 'p', now: 1.8e12 });
@@ -132,18 +133,42 @@ describe('player', () => {
     const w = make('recover'); expect(canStretch(start(w), w.blocks)).toBe(false);
   });
   it('with a camera, never goes from one exercise or side to another without a countdown', () => {
+    let bare = 0;
     for (const format of Object.keys(FORMATS)) for (const rest of [{}, { exercise: 0, set: 0, round: 0 }]) {
-      const w = build(who, [], { format, minutes: 20, seed: 'p', now: 1.8e12, rest }); let bare = 0;
+      const w = build(who, [], { format, minutes: 20, seed: 'p', now: 1.8e12, rest });
       for (const camera of [true, false]) {
         let state = { ...start(w), camera }, last = null;
         while (!state.over) {
           const s = state.list[state.i];
-          if (s.do === 'work') { if (last && direct(state) && !last.window && (last.move !== s.move || last.side !== s.side)) { if (camera) throw new Error(`${format}: ${last.move} to ${s.move}`); bare++; } last = s; } else if (!camera) expect(!!s.gap).toBe(false);
+          if (s.do === 'work') { if (last && direct(state) && !last.window && (last.move !== s.move || last.side !== s.side)) { if (camera) throw new Error(`${format}: ${last.move} to ${s.move}`); bare++; if (!w.blocks[s.block].cap) expect(shift(last, s), `${format}: ${last.move} to ${s.move}`).toBe(null); } last = s; } else if (!camera) expect(!!s.gap && !s.must).toBe(false);
           state = skip(state).state;
         }
       }
-      if (['ladder', 'density', 'complex', 'countdown', 'cards', 'snack'].includes(format)) expect(bare, format).toBeGreaterThan(0);
     }
+    expect(bare).toBeGreaterThan(0);
+  });
+  it('gives time to change sides, to get down and to get up, and a long rest between the parts of a workout', () => {
+    const seen = new Set();
+    for (const format of Object.keys(FORMATS)) for (let seed = 0; seed < 6; seed++) for (const rest of [{}, { exercise: 0, set: 0, round: 0 }]) {
+      const w = build(who, [], { format, minutes: 20, seed: `t${seed}`, now: 1.8e12, rest }); let state = start(w), last = null, spent = 0, parts = 0;
+      while (!state.over) {
+        const s = state.list[state.i];
+        if (s.do !== 'work') { spent += limit(s); if (s.section) { parts++; expect(limit(s)).toBe(SECTION); } }
+        else {
+          const change = shift(last, s); if (change && !(w.blocks[s.block].cap && last.block === s.block)) { seen.add(change); expect(spent, `${format}: ${last.move} to ${s.move}`).toBeGreaterThanOrEqual(NEED[change]); }
+          last = s; spent = 0;
+        }
+        state = skip(state).state;
+      }
+      expect(parts, format).toBe(new Set(w.blocks.map(b => b.kind)).size - 1);
+    }
+    expect([...seen].sort()).toEqual(['floor', 'side', 'stand']);
+  });
+  it('knows a change of position', () => {
+    const at = (move, side = null, more) => ({ do: 'work', move, side, ...more }), pause = seconds => ({ do: 'rest', seconds });
+    expect(shift(at('swing'), at('floor-press', 'L'))).toBe('floor'); expect(shift(at('floor-press', 'L'), at('swing'))).toBe('stand'); expect(shift(at('row', 'L'), at('row', 'R'))).toBe('side'); expect(shift(at('row', 'R'), at('swing'))).toBe(null); expect(shift(null, at('swing'))).toBe(null);
+    expect(shift(at('swing', null, { window: 60 }), at('floor-press', 'L'))).toBe(null); // the minute decides
+    expect(shifting([at('swing'), pause(15), at('floor-press', 'L'), at('floor-press', 'R'), pause(60), at('swing')])).toBe(NEED.floor - 15 + NEED.side);
   });
   it('counts the get-ready down and then starts the set', () => {
     const w = make('density', 20); let state = to({ ...start(w), camera: true }, main(w)); state = done(state).state; const s = state.list[state.i]; expect(s).toMatchObject({ do: 'ready', gap: true });
@@ -153,7 +178,7 @@ describe('player', () => {
     const w = make('pairs', 20), secs = (state, kind) => state.list.filter(s => s.kind === kind).map(s => (s.do === 'rest' ? s.seconds : 0)); let state = start(w); expect(rests(state)).toEqual({ exercise: [15, 15], round: [60, 60] });
     state = to(state, s => s.kind === 'exercise'); state = tick(state, 10).state; const long = setRest(state, 'exercise', 40); expect(new Set(secs(long, 'exercise'))).toEqual(new Set([40])); expect(secs(long, 'round')).toEqual(secs(state, 'round')); expect(tick(long, 10).state.i).toBe(state.i);
     expect(tick(setRest(state, 'exercise', 5), 0.1).state.i).toBe(state.i + 1);
-    const none = setRest(state, 'exercise', 0); let on = done(none).state; while (!on.over) { expect(on.list[on.i].kind).not.toBe('exercise'); on = skip(on).state; }
+    const none = setRest(state, 'exercise', 0); let on = done(none).state; while (!on.over) { const s = on.list[on.i]; expect(s.kind === 'exercise' && !s.must).toBe(false); on = skip(on).state; }
     const again = setRest(none, 'exercise', 20); expect(new Set(secs(again, 'exercise'))).toEqual(new Set([20])); expect(secs(setRest(again, 'exercise', null), 'exercise')).toEqual(secs(state, 'exercise'));
     let later = to(done(state).state, s => s.kind === 'exercise'); later = setRest(later, 'exercise', 50); expect(secs(later, 'exercise')[0]).toBe(15); expect(rests({ ...later, i: later.list.length - 1 })).toEqual({});
   });

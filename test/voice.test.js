@@ -4,7 +4,7 @@ import { MOVES } from '../src/data/moves.js';
 import { FORMATS, TESTS } from '../src/engine/formats.js';
 import { build } from '../src/engine/generator.js';
 import { done, start, tick } from '../src/engine/player.js';
-import { SECONDS, announce, clean, cut, lines, lost, unpack } from '../src/voice/lines.js';
+import { GO, SECONDS, TAKES, announce, clean, cut, inARow, lines, lost, unpack, vary } from '../src/voice/lines.js';
 
 const open = name => { const b = readFileSync(new URL(`../src/voice/${name}.bin`, import.meta.url)); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const known = new Set(lines()), has = x => known.has(x);
@@ -44,10 +44,25 @@ describe('voice', () => {
     expect(cut('Rest. Next: Goblet squat. 8 reps. ', has)).toEqual(['Rest', 'Next: Goblet squat', '8 reps']); expect(cut('Time! Well done.', has)).toEqual(['Time! Well done']); expect(cut('Rest. Something else.', has)).toBeNull(); expect(cut('', has)).toBeNull();
   });
   it('composes camera counts from recordings through 999, including a streak', () => {
-    const available = new Set(['60', '1', '9', 'hundred', '90', 'in a row']);
+    const available = new Set(['60', '1', '9', 'hundred', '90', 'clean in a row']);
     expect(cut('61', available.has.bind(available))).toEqual(['60', '1']);
     expect(cut('999', available.has.bind(available))).toEqual(['9', 'hundred', '90', '9']);
-    expect(cut('999 in a row', available.has.bind(available))).toEqual(['9', 'hundred', '90', '9', 'in a row']);
+    expect(cut('999 clean in a row', available.has.bind(available))).toEqual(['9', 'hundred', '90', '9', 'clean in a row']);
+  });
+  it('has several recordings of every number it counts with, and never plays the same take twice running', () => {
+    for (const line of [GO, '1', '7', '60']) {
+      const heard = Array.from({ length: 60 }, () => vary(line, has)); expect(new Set(heard).size, line).toBe(TAKES); heard.forEach((x, i) => { expect(has(x), x).toBe(true); if (i) expect(x).not.toBe(heard[i - 1]); });
+    }
+    const set = Array.from({ length: 20 }, (_, i) => vary(String(i + 1), has).split('~')[1]); set.forEach((x, i) => { if (i) expect(x).not.toBe(set[i - 1]); });
+    expect(vary('Rest', has)).toBe('Rest'); expect(vary('8', x => x === '8')).toBe('8');
+    for (const name of ['heart', 'michael']) { const pack = open(name), clips = ['8', '8~2', '8~3', '8~4'].map(x => Buffer.from(pack.clip(x)).toString('base64')); expect(new Set(clips).size, name).toBe(4); }
+  });
+  it('says which part of the workout is over, what the body has to do, and the chain', () => {
+    const at = (event, step, move = 'goblet-squat') => announce(event, { i: 0, list: [{ block: 0, ...step }, { do: 'work', move, side: null, reps: 8, block: 0 }] }, [{ name: 'Pair A' }]).trim();
+    expect(at('ready', { do: 'ready', section: { from: 'warm', to: 'main' }, shift: 'stand' })).toBe('Warm-up done. Rest. Now the exercises. Stand up. Next: Goblet squat. 8 reps.');
+    expect(at('ready', { do: 'ready', section: { from: 'main', to: 'stretch' } })).toContain('Exercises done. Rest. Now the stretches. Next:');
+    expect(at('rest', { do: 'rest', shift: 'side' })).toBe('Rest. Switch sides. Next: Goblet squat. 8 reps.');
+    for (const shift of ['side', 'floor', 'stand']) for (const event of ['ready', 'rest']) for (const section of [undefined, { from: 'warm', to: 'main' }]) { const text = `${inARow(12)}. ${at(event, { do: event, shift, section })}`; expect(cut(text, has), text).not.toBeNull(); }
   });
   it('has recorded composite cap, pause, resume, end and hand-switch lines', () => {
     for (const text of ['Time! Well done.', 'Paused', 'That’s it', 'Switch hands']) expect(cut(text, has), text).not.toBeNull();

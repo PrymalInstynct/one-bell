@@ -21,16 +21,16 @@ For one-sided movements the coach follows the arm that looks like the movement, 
 
 ## Clean or not
 
-Every repetition gets one of four verdicts. The word and the edge of the whole screen show it, so it can be read from three steps away.
+Every repetition gets one of four verdicts. The word and the edge of the whole screen show it, so it can be read from three steps away. The word covers the name of the exercise, and never your picture or the figure.
 
 | Verdict | When | Screen | Chain |
 | --- | --- | --- | --- |
 | Clean | More than half of the checks could be made, and none failed | Green | One longer |
 | Fault | A check failed | Orange, with what to do: "Deeper", "Stand tall". The part of the body is marked in the mirror | Ends |
 | Half | You turned back before one of the ends. It is not counted | Orange, "Not counted" | Ends |
-| Can't tell | Too much was out of view, or seen from the wrong side | White and small | Stays as it is |
+| Can't tell | Too much was out of view, or seen from the wrong side | White, in smaller letters | Stays as it is |
 
-Clean repetitions in a row make a chain, which goes on from set to set until the workout ends. Every fifth one pays: 2 points, then 4, 6, 8, and 10 from there on, at most 100 in one workout (`src/engine/chain.js`). A carry has no repetitions to add, but a fault in it ends the chain. The practice page shows chains too, without points.
+Clean repetitions in a row make a chain, which goes on from set to set until the workout ends. Every fifth one pays: 2 points, then 4, 6, 8, and 10 from there on, at most 100 in one workout (`src/engine/chain.js`). A carry has no repetitions to add, but a fault in it ends the chain. The voice announces a chain of three or more when a rest begins. The practice page shows chains too, without points.
 
 ## Something else entirely
 
@@ -40,7 +40,7 @@ It stays silent in exercises on the back, plank drags, get-ups, windmills and se
 
 ## Between two exercises
 
-Nothing is counted during a rest or a countdown. Where a workout goes straight from one exercise or side to the next, a countdown of 5 to 7 seconds comes in between while the camera is on. In workouts against the clock it runs on the clock.
+Nothing is counted during a rest or a countdown. Where a workout goes straight from one exercise or side to the next, a countdown of 5 to 10 seconds comes in between while the camera is on. Changing sides gets at least 12 seconds, and getting down or up 20, with or without a camera (`src/engine/turns.js`). Only a workout against the clock leaves that to you when the camera is off. In workouts against the clock it runs on the clock.
 
 ## The size of the picture
 

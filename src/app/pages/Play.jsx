@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MOVES } from '../../data/moves.js';
 import { FORMATS } from '../../engine/formats.js';
-import { bonus, chain, chains } from '../../engine/chain.js';
+import { bonus, chain, chains, news } from '../../engine/chain.js';
 import { back, breath, canStretch, direct, done, end, limit, marks, paceFor, progress, rests, saw, setRest, skip, start, stretch, summary, tick, upcoming } from '../../engine/player.js';
 import { personalBest } from '../../engine/progress.js';
 import { counts, spot, watches } from '../../eye/coach.js';
-import { ahead, announce, voiceLine } from '../../voice/lines.js';
+import { GO, MOVE, PART, ahead, announce, inARow, voiceLine } from '../../voice/lines.js';
 import { Chain, Marks, Mirror, Verdict, answer, useCoach, useEye } from '../eye.jsx';
 import { Demo, night } from '../figure.jsx';
 import { awake, buzz, hush, play as sound, speak, unlock } from '../sound.js';
@@ -30,6 +30,11 @@ export function Play() {
   /** Where to stand for the camera, once per movement. */
   const placed = useRef(null), stand = s => { if (!app.device.camera || !s || s.soft || !watches(s.move) || placed.current === s.move) return ''; placed.current = s.move; return `${spot(s.move)}.`; };
   const heard = useRef(new Set());
+  /** Clean repetitions in a row are said when a rest begins, and only in one with room for it. */
+  const told = useRef(marks(s).length), streak = now => {
+    if (limit(now.list[now.i]) - now.t < 8) return ''; const all = marks(now), n = news(all, Math.min(told.current, all.length)); told.current = all.length;
+    return n ? voiceLine(app.device.voiceDetail, 'streak', `${inARow(n)}.`) : '';
+  };
   const tell = events => {
     const now = state.current, at = now.list[now.i], coming = ahead(now), words = e => announce(e, now, w.blocks, e === 'ready' || e === 'rest' ? stand(coming) : '');
     for (const e of events) {
@@ -38,13 +43,16 @@ export function Play() {
         sound('go'); buzz([60, 40, 60]);
         const m = MOVES[at.move];
         if (direct(now) || m.phases) speak(voiceLine(app.device.voiceDetail, 'essential', words(e), !m.phases ? m.say[0] : ''));
-        else if (m.say.length && (!heard.current.has(at.move) || app.device.voiceDetail === 'detailed')) { heard.current.add(at.move); speak(voiceLine(app.device.voiceDetail, 'guidance', m.say[0], m.say[1]), { wait: true }); }
+        else {
+          const tip = m.say.length && (!heard.current.has(at.move) || app.device.voiceDetail === 'detailed') ? voiceLine(app.device.voiceDetail, 'guidance', m.say[0], m.say[1]) : ''; heard.current.add(at.move);
+          speak(`${GO} ${tip}`.trim(), { varied: true }); // the start matters more than whatever is still being said
+        }
       }
       if (e === 'breath') { if (breath(at, now.t).n === 1) { if (!app.device.voice) sound('count'); buzz(30); } speak(words(e)); }
-      if (e === 'ready' && !events.includes('cap')) speak(words(e));
-      if (e === 'rest') { sound('rest'); buzz(120); speak(words(e)); }
+      if (e === 'ready' && !events.includes('cap')) { if (at.section) { sound('section'); buzz([120, 80, 120, 80, 300]); } else if (at.shift) { sound('rest'); buzz(120); } speak(`${streak(now)} ${words(e)}`.trim()); }
+      if (e === 'rest') { sound('rest'); buzz(120); speak(`${streak(now)} ${words(e)}`.trim()); }
       if (e === 'half' || e === 'minute') { sound('count'); speak(voiceLine(app.device.voiceDetail, e === 'half' ? 'half' : 'essential', words(e), e === 'half' ? MOVES[at.move].say[2] : '')); }
-      if (e === 'cap') { sound('bell'); speak([words(e), events.includes('ready') ? words('ready') : ''].filter(Boolean).join(' ')); }
+      if (e === 'cap') { sound('bell'); speak([words(e), events.includes('ready') ? `${streak(now)} ${words('ready')}` : ''].filter(Boolean).join(' ')); }
       if (e === 'end') { if (!events.includes('cap')) { sound('bell'); hush(); if (now.log.length) speak(words(e)); } buzz([100, 60, 200]); }
       if (e === 'asleep') { hush(); speak('Paused'); }
     }
@@ -97,7 +105,7 @@ export function Play() {
 
   if (s.over) return <Finish state={s} workout={w} onBack={() => act(back)} />;
   const working = step.do === 'work' && !s.resting, shown = working ? step : next ?? step, m = MOVES[shown.move], soft = !!shown.soft;
-  const max = working && step.window && step.seconds ? step.seconds : limit(step), left = max === null ? null : max - s.t, cap = s.caps[step.block], phase = working ? (soft ? 'soft' : 'work') : step.do === 'ready' && !step.short ? 'ready' : step.short ? 'soft' : 'rest';
+  const max = working && step.window && step.seconds ? step.seconds : limit(step), left = max === null ? null : max - s.t, cap = s.caps[step.block], phase = working ? (soft ? 'soft' : 'work') : step.section ? 'section' : step.do === 'ready' && !step.short ? 'ready' : step.short && !step.shift ? 'soft' : 'rest', todo = !working && !step.section && MOVE[step.shift];
   const air = working ? breath(step, s.t) : null, cue = m.frames.filter(f => f.cue), tip = air ? m.frames[air.frame].cue : step.do === 'work' ? cue[Math.floor(s.t / 7) % cue.length]?.cue : cue[0]?.cue;
   const open = Object.keys(rests(s)), change = quick => { setTiming({ on: s.paused, quick }); if (!s.paused) pause(true); };
   const closeSettings = () => { setTiming(null); if (!timing.on) pause(false); };
@@ -123,17 +131,20 @@ export function Play() {
         <button type="button" class="round quick-toggle" aria-label="Quick settings" onClick={() => change(true)}><Icon name="gear" /></button>
         <button type="button" class="round focus-toggle" aria-label={focus ? 'Exit focus mode' : 'Enter focus mode'} title={focus ? 'Exit focus mode' : 'Enter focus mode'} onClick={toggle}><Icon name={focus ? 'shrink' : 'focus'} /></button>
       </header>
-      <Demo class="stage" move={shown.move} side={shown.side ?? undefined} bell={w.bell} dark={phase === 'rest' || (phase !== 'work' && night())} playing={!s.paused} clock={m.phases ? (working ? s.t : 0) : null} sparing={app.device.camera && eye.status !== 'failed'}>
+      <Demo class="stage" move={shown.move} side={shown.side ?? undefined} bell={w.bell} dark={phase === 'rest' || (!['work', 'section'].includes(phase) && night())} playing={!s.paused} clock={m.phases ? (working ? s.t : 0) : null} sparing={app.device.camera && eye.status !== 'failed'}>
         {shown.card && working && <div key={s.i} class={`playing-card ${RED.has(shown.card.suit) ? 'red' : ''}`}><b>{shown.card.face}</b><span>{shown.card.suit}</span></div>}
         {app.device.camera && eye.status !== 'failed' && <Mirror eye={eye} />}
         {!s.paused && <Chain run={run} />}
       </Demo>
-      {sees && !s.paused && <Verdict now={mate.now} gain={gain.current.key === mate.now.verdict?.key ? gain.current.points : 0} />}
+      {phase === 'section' && <div class="section" key={s.i}><p>{PART[step.section.from].over}</p><b>{PART[step.section.to].name}</b><p>Rest, then start with</p></div>}
       <section class="now">
-        <p class="phase">{s.paused ? 'Paused' : working ? [block.name, step.rounds > 1 && `${w.format === 'cards' ? 'card' : 'round'} ${step.round} of ${step.rounds}`, step.round && block.cap && `round ${step.round}`, step.note].filter(Boolean).join(', ') : step.do === 'ready' && !step.short ? block.name : 'Next'}</p>
+        <div class="heading">
+        <p class="phase">{s.paused ? 'Paused' : working ? [block.name, step.rounds > 1 && `${w.format === 'cards' ? 'card' : 'round'} ${step.round} of ${step.rounds}`, step.round && block.cap && `round ${step.round}`, step.note].filter(Boolean).join(', ') : todo || (step.do === 'ready' && !step.short && !step.section ? block.name : 'Next')}</p>
         <h1>{m.name}</h1>
         <p class="side">{[sideName(shown.side, m), !working && amount(shown), m.kind === 'lift' && !soft && weight(w.bell, app.me.unit)].filter(Boolean).join(', ')}</p>
-        <div class={air ? 'number word' : working && step.count ? 'number challenge' : 'number'} aria-live="off">{air ? <><b>{air.say}</b><small>{air.n}</small></> : live ? <><b>{n}</b><small>of {step.reps}</small></> : working && step.reps ? <><b>{step.reps}</b><small>{step.reps === 1 ? 'rep' : 'reps'}</small></> : left !== null ? <><b>{left >= 100 || (working && max >= 60) ? clock(left) : Math.max(0, Math.ceil(left - 0.02))}</b><small>{working ? (step.count ? 'left' : 'seconds') : step.do === 'ready' ? 'get ready' : 'rest'}</small></> : null}</div>
+        {sees && !s.paused && <Verdict now={mate.now} gain={gain.current.key === mate.now.verdict?.key ? gain.current.points : 0} />}
+        </div>
+        <div class={air ? 'number word' : working && step.count ? 'number challenge' : 'number'} aria-live="off">{air ? <><b>{air.say}</b><small>{air.n}</small></> : live ? <><b>{n}</b><small>of {step.reps}</small></> : working && step.reps ? <><b>{step.reps}</b><small>{step.reps === 1 ? 'rep' : 'reps'}</small></> : left !== null ? <><b>{left >= 100 || (working && max >= 60) ? clock(left) : Math.max(0, Math.ceil(left - 0.02))}</b><small>{working ? (step.count ? 'left' : 'seconds') : step.do === 'ready' && !step.section && !step.shift ? 'get ready' : 'rest'}</small></> : null}</div>
         {counting && <Marks marks={s.eye?.marks ?? ''} target={step.reps} />}
         {air ? <p class="cap">{clock(left)} left</p> : cap && working ? <p class="cap">{clock(cap - s.inBlock)} left</p> : step.window && working && step.reps ? <p class="cap">{clock(left)} in this minute</p> : counting && !step.reps && n > 0 && !pace ? <p class="cap">{count(n, 'rep')} so far</p> : null}
         {pace && <Pace pace={pace} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bonus, chain, chains, kept } from '../src/engine/chain.js';
+import { bonus, chain, chains, kept, news } from '../src/engine/chain.js';
 import { startOfWeek } from '../src/engine/days.js';
 import { SKINS, badges, gains, level, like, quests, records, streak, tonnage, weekly, xp, xpFor, xpOf } from '../src/engine/progress.js';
 
@@ -33,6 +33,9 @@ describe('points, badges and records', () => {
   it('knows a chain from a mistake', () => {
     expect(chain('')).toBe(0); expect(chain('ccc')).toBe(3); expect(chain('ccxcc')).toBe(2); expect(chain('ccch')).toBe(0); expect(chain('cc?cc')).toBe(4);
     expect(chains('ccxcccccchc')).toEqual([2, 6, 1]); expect(kept('ccxcccccchc')).toEqual([6]);
+  });
+  it('announces a chain in a rest only when it grew and is long enough', () => {
+    expect(news('cc', 0)).toBe(0); expect(news('ccc', 0)).toBe(3); expect(news('ccccc', 5)).toBe(0); expect(news('cccccc', 5)).toBe(6); expect(news('ccccch', 0)).toBe(0); expect(news('ccccc??', 5)).toBe(0);
   });
   it('pays more the longer a chain gets, up to a limit', () => {
     expect([4, 5, 9, 10, 15, 20, 25, 30].map(n => bonus([n]))).toEqual([0, 2, 2, 6, 12, 20, 30, 40]); expect(bonus([5, 10])).toBe(8); expect(bonus([5000, 5])).toBe(100); expect(bonus()).toBe(0);

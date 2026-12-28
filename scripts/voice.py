@@ -23,6 +23,12 @@ FILES = {
     "voices.bin": ("voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"),
 }
 PACKS = {"heart": ("af_heart", 0.95), "heart-slow": ("af_heart", 0.8), "michael": ("am_michael", 0.95), "michael-slow": ("am_michael", 0.8)}
+# A line that ends in ~2, ~3 or ~4 is another take of a word that comes up again and again. The model has no setting for
+# intonation and says the same thing the same way every time, so a take borrows a little of a related voice, and of its pace.
+TAKES = {
+    "af_heart": {"2": ("af_sarah", 0.3, 1.0), "3": ("af_nicole", 0.3, 1.06), "4": ("af_bella", 0.35, 0.96)},
+    "am_michael": {"2": ("am_fenrir", 0.3, 1.0), "3": ("am_onyx", 0.3, 1.06), "4": ("am_puck", 0.35, 0.96)},
+}
 WORKERS = max(1, min(3, (os.cpu_count() or 2) // 2))
 kokoro = None
 
@@ -127,7 +133,11 @@ def record(job):
     import soundfile
     pack, line = job
     voice, speed = PACKS[pack]
-    text = line.replace("’", "'")
+    words, _, take = line.partition("~")
+    text = words.replace("’", "'")
+    if take:
+        other, share, faster = TAKES[voice][take]
+        voice, speed = kokoro.get_voice_style(voice) * (1 - share) + kokoro.get_voice_style(other) * share, speed * faster
     x, rate = kokoro.create(text if text[-1] in "!?." else f"{text}.", voice=voice, speed=speed, lang="en-us")
     # The same loudness for every sentence, and only a breath of silence around it.
     loud = np.flatnonzero(np.abs(x) > 0.01 * np.abs(x).max())

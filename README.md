@@ -45,6 +45,7 @@ The [optional camera](docs/camera.md) counts reps and gives form cues on 39 of t
 
 - Flag sore joints and like or hide exercises to shape future suggestions.
 - In **Every minute**, tap **Done** after your reps to rest until the next minute. If time runs out, only camera-counted reps are saved. Timed holds end automatically.
+- You get 30 seconds between the warm-up, exercises, and stretches, at least 12 to switch sides, and at least 20 to get down on the floor or back up. A workout against the clock leaves those pauses to you unless the camera is on.
 - Set rest periods between exercises, sets, and rounds. Longer rests can mean fewer rounds to fit the time available. Use the timer button to change the remaining rests.
 - Quick settings pause the workout. Focus mode keeps the next move visible. On a wide screen you can see the timeline and compare the demonstration with your camera view.
 - Use **End** to save a partial set or skip to stretching. Switch profiles from **Today** or **Settings**. Voice, sound, camera, and screen preferences stay with the device.

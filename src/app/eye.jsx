@@ -4,7 +4,7 @@ import { LINK } from '../engine/chain.js';
 import { MARK, coach, sight, watches } from '../eye/coach.js';
 import { watch, why } from '../eye/camera.js';
 import { CHECKS } from '../eye/form.js';
-import { BLIND, HINT, inARow, lost, short, turnTo, voiceLine } from '../voice/lines.js';
+import { BLIND, HINT, lost, short, turnTo, voiceLine } from '../voice/lines.js';
 import { buzz, play as sound, speak } from './sound.js';
 import { app } from './state.js';
 import { fit } from './text.js';
@@ -84,20 +84,19 @@ export function useCoach() {
   };
   return { now: now.current, follow, reset: () => { now.current.key = null; } };
 }
-/** Sound and voice for what the coach saw. `run` is the number of clean repetitions in a row by now, `last` the one that needs no number because the set is over. */
+/** Sound and voice for what the coach saw. A chain only sounds here: spoken, it would drown the next numbers, so the player says it in the rest. `run` is the number of clean repetitions in a row by now, `last` the one that needs no number because the set is over. */
 export function answer(events, run, last = Infinity) {
   for (const e of events) {
-    if (e.type === 'rep') { sound('rep'); if (e.n < last) speak(voiceLine(app.device.voiceDetail, 'rep', String(e.n)), { wait: true }); }
+    if (e.type === 'rep') { sound('rep'); if (e.n < last) speak(voiceLine(app.device.voiceDetail, 'rep', String(e.n)), { wait: true, varied: true }); }
     if (e.type === 'judged' && e.verdict === 'clean') sound('clean', run);
     if (e.type === 'judged' && e.verdict === 'fault' || e.type === 'held' || e.type === 'short' || e.type === 'lost') { sound('miss'); buzz(90); }
     if (e.type === 'short') speak(short(e.id), { wait: true });
     if (e.type === 'cue' || e.type === 'lost') speak(e.say);
-    if (e.type === 'judged' && e.verdict === 'clean' && run > 0 && run % LINK === 0) speak(voiceLine(app.device.voiceDetail, 'streak', inARow(run)));
   }
 }
 
 const ARROW = { down: 'down', up: 'up', out: 'wide' };
-/** The verdict on the last repetition, to be read from across the room: a word, a sign and the colour of the whole screen. The line of text below says the same to a screen reader. */
+/** The verdict on the last repetition, to be read from across the room: a word, a sign and the edge of the whole screen. It covers the heading it is put in, never the picture or the figure: those show what to correct. The line of text below says the same to a screen reader. */
 export const Verdict = ({ now: { verdict: v }, gain = 0 }) => v && (
   <div key={v.key} class="verdict" data-kind={v.kind} aria-hidden="true"><i class="glow" />
     {v.ids.length ? v.ids.map((id, i) => <p key={id} style={fit(CHECKS[id].word)}>{i === 0 && <Icon name={ARROW[CHECKS[id].way] ?? 'close'} />}<b>{CHECKS[id].word}</b></p>) : v.kind === 'clean' ? <p style={fit('Clean')}><Icon name="check" /><b>Clean</b></p> : v.kind === 'lost' ? <p style={fit('Watch the figure')}><Icon name="close" /><b>Watch the figure</b></p> : <p style={fit('Can’t tell')}><b>Can’t tell</b></p>}

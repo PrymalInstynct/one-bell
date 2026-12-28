@@ -3,6 +3,7 @@ import { MOVES } from '../data/moves.js';
 import { kept } from './chain.js';
 import { measure } from './formats.js';
 import { tally } from './generator.js';
+import { NEED, SECTION, shift } from './turns.js';
 
 /** Seconds a step lasts, or null when the person decides. */
 export const limit = s => (s.do === 'work' ? s.window ?? s.seconds ?? null : s.seconds);
@@ -12,24 +13,28 @@ export function breath(step, t) {
   let at = (t + 1e-6) % all.reduce((sum, p) => sum + p.seconds, 0), i = 0; while (at >= all[i].seconds) at -= all[i++].seconds; // a hair more, so that ten tenths are a second
   const { say, seconds, full, frame } = all[i], from = all.at(i - 1).full; return { say, n: Math.floor(at) + 1, full: from + (full - from) * at / seconds, frame };
 }
-/** Seconds to get ready where a workout has no rest: for another movement, and for the other side or with the bell in the hand. */
-const TURN = 7, FLIP = 5;
+/** Seconds to get ready where a workout has no rest: for another movement, and with the bell in the hand. Changes of side or position take longer (NEED). */
+const TURN = 10, FLIP = 5;
 /**
- * A place between two sets without a rest. The player passes over it, unless the camera counts and the exercise or the side changes (`turn`):
- * then there is a countdown first, so that getting into position is not taken for a repetition.
+ * A place between two sets without a rest. The player passes over it, unless
+ * - the person has to change sides, get down or get up (`must`). Against a clock without a camera they take that time themselves;
+ * - the camera counts and the exercise or the side changes (`turn`), so that getting into position is not taken for a repetition.
+ * A rest that is too short for such a change (`shift`) gets longer.
  */
-const gap = (s, seconds) => (seconds > 0 ? { ...s, do: 'rest', seconds, gap: false, short: false } : { ...s, do: 'ready', seconds: s.lead, gap: true, short: true });
-const passes = (state, s) => !!s?.gap && !(state.camera && s.turn);
+const gap = (s, seconds) => (seconds > 0 ? { ...s, do: 'rest', seconds: Math.max(seconds, NEED[s.shift] ?? 0), gap: false, short: false } : { ...s, do: 'ready', seconds: s.lead, gap: true, short: true });
+const passes = (state, s) => !!s?.gap && !s.must && !(state.camera && s.turn);
 export function start(workout) {
-  const list = [];
+  const list = []; let past = null;
   workout.blocks.forEach((b, block) => {
     if (!b.steps.length) return;
-    list.push({ do: 'ready', seconds: list.length ? 12 : 8, block });
+    // From one part of the workout to the next there is a rest that nobody can miss.
+    const section = past && past.kind !== b.kind ? { from: past.kind, to: b.kind } : null, move = past ? shift(past.steps.findLast(s => s.do === 'work'), b.steps[0]) : null; past = b;
+    list.push({ do: 'ready', seconds: section ? SECTION : list.length ? Math.max(12, NEED[move] ?? 0) : 8, block, ...(section && { section }), ...(move && { shift: move }) });
     b.steps.forEach((s, i) => {
-      const last = b.steps[i - 1], main = b.kind === 'main' && b.name !== 'Flow', between = (a, z) => { const turn = a?.do === 'work' && z?.do === 'work' && !a.window && (a.move !== z.move || a.side !== z.side); return { turn, lead: turn && a.move !== z.move && !z.flow ? TURN : FLIP }; };
+      const last = b.steps[i - 1], main = b.kind === 'main' && b.name !== 'Flow', between = (a, z) => { const turn = a?.do === 'work' && z?.do === 'work' && !a.window && (a.move !== z.move || a.side !== z.side), change = shift(a, z); return { turn, shift: change, must: !!change && !b.cap, lead: NEED[change] ?? (turn && a.move !== z.move && !z.flow ? TURN : FLIP) }; };
       if (s.do === 'rest') { list.push(gap({ ...s, block, plan: s.seconds, ...between(last, b.steps[i + 1]) }, s.seconds)); return; }
       if (main && last?.do === 'work' && between(last, s).turn) list.push(gap({ block, ...between(last, s) }, 0));
-      if (last?.do === 'work' && s.do === 'work' && (b.kind !== 'main' || b.name === 'Flow')) list.push({ do: 'ready', seconds: last.move === s.move ? 4 : 7, block, short: true });
+      if (last?.do === 'work' && s.do === 'work' && (b.kind !== 'main' || b.name === 'Flow')) { const change = shift(last, s); list.push({ do: 'ready', seconds: NEED[change] ?? (last.move === s.move ? 4 : 7), block, short: true, shift: change }); }
       list.push({ ...s, block });
     });
   });
@@ -40,7 +45,7 @@ const enter = (state, i, events) => {
   if (i >= state.list.length) { events.push('end'); return { ...state, i: state.list.length - 1, t: 0, resting: false, over: true }; }
   const from = state.list[state.i], to = state.list[i];
   events.push(to.do === 'work' ? 'go' : to.do);
-  return { ...state, i, t: 0, resting: false, eye: null, inBlock: to.do === 'ready' && !to.short ? 0 : from.block === to.block ? state.inBlock : 0 };
+  return { ...state, i, t: 0, resting: false, rested: state.resting, eye: null, inBlock: to.do === 'ready' && !to.short ? 0 : from.block === to.block ? state.inBlock : 0 };
 };
 const record = state => ({ ...state, eye: null, log: [...state.log, { i: state.i, spent: Math.round(state.t * 10) / 10, ...(state.eye && { eye: state.eye }) }] });
 /** Keeps what the camera saw in this step: { reps, clean, marks, secs, cues } (see eye/coach.js). */
@@ -82,8 +87,8 @@ export const setRest = (state, kind, seconds) => ({ ...state, rest: { ...state.r
   if (s.kind !== kind || i < state.i) return s; const n = seconds ?? s.plan;
   return i > state.i ? gap(s, n) : s.do === 'rest' ? { ...s, seconds: n } : s;
 }) });
-/** Did this set follow another one without any pause? */
-export const direct = state => { let i = state.i - 1; while (passes(state, state.list[i])) i--; return state.list[i]?.do === 'work'; };
+/** Did this set follow another one without any pause? What was left of a minute is one. */
+export const direct = state => { if (state.rested) return false; let i = state.i - 1; while (passes(state, state.list[i])) i--; return state.list[i]?.do === 'work'; };
 
 /** Goes on without counting this step. */
 export function skip(state) { const events = []; return state.over ? { state, events } : { state: enter(state, state.i + 1, events), events }; }

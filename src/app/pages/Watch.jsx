@@ -25,8 +25,8 @@ export function Watch({ id }) {
   const live = eye.status === 'on', { coach, hint, remark } = mate.now, seen = live && coach ? coach.report() : { reps: 0, clean: 0, marks: '', secs: null, cues: {} }, best = Math.max(...chains(seen.marks));
   const note = eye.status === 'failed' ? eye.error : eye.status === 'opening' ? 'Starting the camera' : !live ? 'Put the device where it sees you from head to feet, about three steps away.' : remark?.text ?? hint ?? (seen.reps ? 'I can see you' : spot(id));
   return (
-    <div class="page watch-page"><Back to={`moves/${id}`}>{m.name}</Back><h1 style={fit(m.name)}>{m.name}</h1>
-      <div class="glass field">{on && eye.status !== 'failed' ? <div class="seen"><Mirror eye={eye} />{live && <><Chain run={chain(seen.marks)} /><Verdict now={mate.now} /></>}</div> : <Icon name="camera" />}
+    <div class="page watch-page"><Back to={`moves/${id}`}>{m.name}</Back><div class="heading"><h1 style={fit(m.name)}>{m.name}</h1>{live && <Verdict now={mate.now} />}</div>
+      <div class="glass field">{on && eye.status !== 'failed' ? <div class="seen"><Mirror eye={eye} />{live && <Chain run={chain(seen.marks)} />}</div> : <Icon name="camera" />}
         <div class="way" aria-hidden="true"><i style={{ transform: `scaleY(${live ? coach?.state.at ?? 0 : 0})` }} /></div></div>
       <div class="watch-text">
         {counts(id) && <div class="number"><b>{seen.reps}</b><small>{seen.reps === 1 ? 'rep' : 'reps'}{seen.reps > 0 && checksFor(id).length > 0 && `, ${seen.clean} clean`}{seen.secs && <><br />{seen.secs} seconds each</>}{best > 1 && <><br />Best chain: {best}</>}</small></div>}

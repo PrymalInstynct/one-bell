@@ -1,0 +1,18 @@
+/* Chart controls inherit the dark board palette. */
+.progress-chart .chart-toggle { display: none; }
+.progress-chart .chart-range { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--board-soft); font-size: .94rem; }
+.progress-chart .chart-range select { min-height: 44px; padding: 4px 28px 4px 10px; border: 1px solid var(--board-soft); border-radius: 8px; background: var(--board); color: var(--board-text); font: inherit; }
+.progress-chart .chart-mark { cursor: pointer; }
+.progress-chart .chart-mark:focus-visible { outline: none; }
+.progress-chart .chart-mark:focus-visible > rect:first-child { stroke: var(--board-text); stroke-width: 2px; }
+.progress-chart .chart-mark.selected > .day { stroke: var(--board-text); stroke-width: 1.5px; }
+.progress-chart .calendar-scroll { overflow-x: auto; }
+.progress-chart .calendar-scroll svg { min-width: 324px; touch-action: pan-x pan-y; }
+@media (max-width: 899px) {
+  .progress-chart .chart-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 44px; padding: 0; color: var(--board-text); text-decoration: underline; text-underline-offset: .18em; }
+  .chart-toggle::after { content: '+'; font-size: 1.5rem; }
+  .chart-toggle[aria-expanded=true]::after { content: '−'; }
+  .progress-chart figcaption { margin: 0; }
+  .progress-chart .chart-content { display: none; }
+  .progress-chart .chart-content.expanded { display: block; }
+}

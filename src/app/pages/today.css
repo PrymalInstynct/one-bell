@@ -1,0 +1,66 @@
+/* Daily workout selection */
+.today { gap: 14px; padding: 0 0 32px; }
+.today .poster-card { min-height: 0; padding: 12px var(--side) 22px; position: relative; background: var(--accent); }
+.today .bar { margin-bottom: 14px; }
+.today .brand { font-size: 1.1rem; letter-spacing: -.04em; }
+.today .poster-text { gap: 9px; padding: 0; pointer-events: auto; touch-action: pan-y; }
+.today .today-eyebrow { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.today .pick-line, .today .pick-line div { display: flex; align-items: center; justify-content: space-between; }
+.today .pick-line button { display: grid; place-items: center; width: 44px; height: 44px; }
+.today .pick-line i { width: 24px; height: 6px; border-radius: 10px; background: color-mix(in srgb, currentColor 45%, transparent); }
+.today .pick-line [aria-pressed=true] i { width: 40px; background: var(--pop); }
+.today .week .meter { color: var(--accent); height: 6px; }
+.today .recovery a .icon { width: 16px; height: 16px; }
+.today .poster-text .role { font-size: .92rem; }
+.today .poster-text h1 { font-size: min(5.4rem, 15cqw, calc(96cqw / var(--len, 8))); line-height: .9; }
+.today .poster-text .facts { font-size: .9rem; }
+.today .poster-text .why { font-size: .95rem; }
+.today .swipe-hint { font-size: .78rem; opacity: .8; }
+.today .poster-card .demo { flex: none; height: clamp(220px, 55vw, 350px); min-height: 0; margin-top: -8px; }
+.today .poster-act .big, .today .poster-act .quiet { min-height: 54px; }
+.today .poster-act .big { font-size: 1.05rem; }
+.today .hand, .today .recovery, .today .week, .today .quests, .today .house { margin-inline: var(--side); }
+.today .hand { padding: 6px 0; }
+.today .hand > * + * { margin-top: 10px; }
+.today .hand h2 { font-size: 1.3rem; }
+.today .cards { gap: 10px; }
+.today .card.deal { min-width: 0; padding: 12px; border: 1px solid var(--line); transition: border-color .15s, transform .15s; }
+.today .card.deal:hover { border-color: var(--accent); }
+.today .card.deal:active { transform: scale(.98); }
+.today .card.deal .still { aspect-ratio: 1.5; object-fit: contain; margin: 0; }
+.today .card.deal b { margin: 3px 0; }
+.today .panel { border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.today .panel .today-eyebrow { color: var(--soft); }
+.today .recovery { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 20px; }
+.today .recovery h2 { margin-top: 6px; }
+.today .recovery p:not(.today-eyebrow) { color: var(--soft); font-size: .9rem; margin-top: 6px; }
+.today .recovery a, .today .today-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; font-weight: 750; text-decoration: none; }
+.today .recovery a span, .today .today-link span { font-size: 1.2em; }
+.today .week > * + * { margin-top: 10px; }
+.today .week p:not(.today-eyebrow) { color: var(--soft); font-size: .9rem; }
+.today .week .today-link { margin-top: 2px; }
+.today .foot { margin-inline: var(--side); }
+@media (min-width: 900px) {
+  .today { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); gap: 14px 24px; align-items: start; padding-bottom: 32px; }
+  .today .poster-card { grid-column: 1; grid-row: 1 / span 7; min-height: 100vh; position: sticky; top: 0; }
+  .today .poster-text { padding-top: 8px; }
+  .today .poster-card .demo { flex: 1; height: auto; min-height: 190px; }
+  .today .poster-act .big { flex: 1; }
+  .today > section:not(.poster-card), .today > .foot { margin-inline: 0 var(--side); }
+  .today > .hand { margin-top: 24px; }
+  .today .swipe-hint { display: none; }
+}
+@media (max-width: 360px) {
+  .today .poster-act { flex-wrap: wrap; }
+  .today .poster-act .big { min-width: 100%; }
+  .today .week li i { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .today .poster-text h1 { animation: none; }
+  .today .card.deal { transition: none; }
+}
+
+@media (min-width: 900px) and (max-height: 760px) {
+  .today .poster-card { position: static; }
+  .today .poster-text h1 { font-size: min(9svh, 14cqw, calc(96cqw / var(--len, 8))); }
+}

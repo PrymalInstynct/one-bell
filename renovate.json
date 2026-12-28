@@ -1,0 +1,84 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "timezone": "America/Denver",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Kokoro ONNX model release tag in scripts/voice.py (git-tags needs no GitHub token)",
+      "managerFilePatterns": [
+        "/^scripts/voice\\.py$/"
+      ],
+      "matchStrings": [
+        "SOURCE\\s*=\\s*\"https://github\\.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v(?<currentValue>[\\d.]+)/\""
+      ],
+      "depNameTemplate": "kokoro-onnx-models",
+      "packageNameTemplate": "https://github.com/thewh1teagle/kokoro-onnx",
+      "datasourceTemplate": "git-tags",
+      "extractVersionTemplate": "^model-files-v(?<version>\\d+\\.\\d+(?:\\.\\d+)?)$",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "Python packages pinned in scripts/voice.py PEP 723 metadata",
+      "managerFilePatterns": [
+        "/^scripts/voice\\.py$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>[a-z][a-z0-9-]*)==(?<currentValue>\\d[\\w.]*)\""
+      ],
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Kokoro model release tags: Renovate bumps only the tag; verify release notes and update pinned SHA-256 hashes before merging",
+      "matchPackageNames": [
+        "https://github.com/thewh1teagle/kokoro-onnx"
+      ],
+      "groupName": "kokoro-voice-models",
+      "groupSlug": "kokoro-voice-models",
+      "automerge": false,
+      "commitMessagePrefix": "ci(deps):",
+      "addLabels": [
+        "python",
+        "voice"
+      ],
+      "prBodyNotes": [
+        "**Before merging:** inspect the upstream release notes and asset names, run `python3 scripts/voice.py --update-checksums` on this branch, and commit the updated SHA-256 hashes.",
+        "**Optional:** run `uv run scripts/voice.py --all` if you want to regenerate `src/voice/*.bin` with the new model weights (commit regenerated recordings with `feat:` or `fix:` to trigger an app release)."
+      ]
+    },
+    {
+      "description": "Dev-only voice generator Python packages in scripts/voice.py",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "pypi"
+      ],
+      "groupName": "kokoro-voice-tools",
+      "groupSlug": "kokoro-voice-tools",
+      "automerge": false,
+      "commitMessagePrefix": "ci(deps):",
+      "addLabels": [
+        "python",
+        "voice"
+      ],
+      "prBodyNotes": [
+        "**Before merging:** verify `uv run scripts/voice.py` still works with the updated package versions (especially if `kokoro-onnx` changed its model contract)."
+      ]
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "major-update"
+      ]
+    }
+  ],
+  "enabledManagers": [
+    "custom.regex"
+  ]
+}

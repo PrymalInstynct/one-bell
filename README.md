@@ -2,7 +2,7 @@
 
 **One kettlebell, a little floor space, and a browser.** One Bell suggests three workouts each day, shows you how to do every move, and talks you through the set. Tomorrow’s picks take today’s effort into account.
 
-[Quick start](#quick-start) · [Camera coaching](docs/camera.md) · [Voice guide](docs/voice.md) · [Development](#develop) · [Releases](https://github.com/PrymalInstynct/one-bell/releases)
+[Quick start](#quick-start) · [Camera coaching](#camera-coaching) · [Voice guide](docs/voice.md) · [Development](#develop) · [Releases](https://github.com/PrymalInstynct/one-bell/releases)
 
 ## What should I train today?
 
@@ -16,13 +16,21 @@ Choose from **12 workout formats**. Pair strength moves, race the clock in inter
 
 ![Three phone screens showing the exercise library, a timed two-hand swing with 38 seconds remaining, and a goblet squat practice session with the cue “Sit a little deeper.”](docs/images/training.png)
 
-*These screens use sample profiles. The camera example uses a simulated video feed.*
+*The phone screens above use sample profiles and a simulated camera feed.*
 
 **Learn the movement.** Drag the 3D figure to see a swing from the side. Step through the hip hinge, see which muscles are working, and check common mistakes. The library includes 42 strength moves, 12 warm-ups, and 12 stretches. The demos run locally. Optional YouTube tutorials need internet access.
 
 **Keep both hands on the bell.** [Heart and Michael](docs/voice.md) announce the next move, rep target, and time remaining. Choose how much coaching you want and slow the voice down if you like. Adjust rests mid-workout or end early and keep the work you finished.
 
-**Get feedback on your next rep.** Turn on the [optional camera](docs/camera.md) to count reps and get form cues on 39 of the 42 strength moves. It’s off by default. Your browser processes the video on your device and sends only workout statistics to your server.
+## Camera coaching
+
+On a wide screen, you can compare your form with the 3D demo as you move. The pink lines follow your shoulders, hips, knees, and feet. Here, One Bell has counted two clean squats with 18 seconds left in the set.
+
+![One Bell’s racked front squat workout. The 3D demo and a filmed lifter are both at the bottom of a squat. Pink lines trace the lifter’s pose, two green marks show clean reps, and the timeline shows a one-arm row up next.](docs/images/camera-coaching.png)
+
+*We replayed [Taco Fleur’s Kettlebell racked squat](https://commons.wikimedia.org/wiki/File:Kettlebell_racked_squat.webm) through the camera input. The app mirrored the cropped, slowed footage and drew the pose lines. The original video and this adapted screenshot are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+The [optional camera](docs/camera.md) counts reps and gives form cues on 39 of the 42 strength moves. It’s off by default. Video stays on your device. Only workout statistics go to your server.
 
 ## See what’s changing
 

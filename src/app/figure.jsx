@@ -34,9 +34,9 @@ export function Demo({ move, side, bell, dark = false, frame = null, playing = t
     const s = stage('live'); if (!s) { setBroken(true); return; }
     const canvas = s.renderer.domElement, el = box.current, state = now.current;
     el.prepend(canvas); state.time = 0; state.drag ??= 0;
-    const fit = () => { const { clientWidth: w, clientHeight: h } = el; if (w && h) s.size(w, h); };
-    const watch = new ResizeObserver(fit); watch.observe(el); fit();
     let run, last = performance.now(), shown = null, cut = 0, next = 0;
+    const fit = () => { const { clientWidth: w, clientHeight: h } = el; if (w && h) { s.size(w, h); next = 0; } }; // a new size empties the picture, so it is drawn again at once
+    const watch = new ResizeObserver(fit); watch.observe(el); fit();
     const loop = t => {
       run = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (t - last) / 1000), m = MOVES[state.move], frames = framesOf(m, state.side), quiet = calm(); last = t;

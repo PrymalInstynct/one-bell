@@ -85,7 +85,8 @@ The voice is recorded and comes with the app, see [voice.md](voice.md). It needs
 ## What it can't do
 
 - It is off by 10 to 15 degrees. The limits in `form.js` are wide for that reason: it finds a clear fault, not a small one. It doesn't see the grip, a rounded back or how heavy the bell feels, and it is no protection from injury.
-- Movements around the body (halo, slingshot, figure eight), carries, warm-ups and stretches are not counted.
+- A halo is counted each time the bell is back in front of the chest, in either direction. The camera can’t see the bell or the hands behind the head, so it never calls a halo the wrong exercise. This is only tested with a made-up person. Face the camera: from the side it misses some.
+- Movements around the hips and legs (slingshot, figure eight), carries, warm-ups and stretches are not counted.
 - In a pullover it can't see the lower back arch while the hips stay down, which is the most common mistake. It never says to reach further, because how far is right depends on the ribs.
 - Seated twist, dead bug pullover and sit-up and press are counted, but their form is not checked. The app says so on their pages.
 - An arm that stops just short of straight often gets through. In a test with the shake of the recordings, a press that ends at 117 degrees is nearly always noticed, one at 126 about every second time, although the limit is 135. It is worst from halfway to the side: facing the camera shows the arm better, but hides whether you lean back.

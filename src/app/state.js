@@ -5,7 +5,7 @@ const keep = {
   get(key, or) { try { return JSON.parse(localStorage.getItem(`onebell.${key}`)) ?? or; } catch { return or; } },
   set(key, value) { try { if (value === null) localStorage.removeItem(`onebell.${key}`); else localStorage.setItem(`onebell.${key}`, JSON.stringify(value)); } catch { /* storage full or blocked: carry on without it */ } },
 };
-const DEVICE = { voice: true, voiceDetail: 'standard', speaker: 'heart', slow: false, beeps: true, buzz: true, motion: 'auto', camera: false, lens: null, ask: true };
+const DEVICE = { voice: true, voiceDetail: 'standard', speaker: 'heart', beeps: true, buzz: true, motion: 'auto', camera: false, lens: null, ask: true };
 export const app = { ready: false, offline: false, profiles: keep.get('profiles', []), me: null, sessions: [], household: [], queue: keep.get('queue', []), workout: keep.get('workout', null), play: keep.get('play', null), result: null, day: keep.get('day', null), device: { ...DEVICE, ...keep.get('device', {}) }, toast: null };
 const listeners = new Set();
 export const set = changes => {

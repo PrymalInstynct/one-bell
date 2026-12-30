@@ -3,10 +3,10 @@
 The coach speaks with recordings, not with the voice of the browser: that one differs on every device, and on some it is hard to understand. The recordings were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open speech model (Apache 2.0). It runs on your own computer when you record, and never on the server or the phone.
 
 - **`src/voice/lines.js`** has every sentence the coach can say, and puts announcements together from them: "Rest.", "Switch sides.", "Next: Goblet squat.", "8 reps."
-- **`src/voice/*.bin`** are the recordings: one file for each voice and speed, with a list of its sentences and an MP3 for each. The app loads the chosen one when it opens and keeps it in memory, so it goes on talking without a connection.
+- **`src/voice/*.bin`** are the recordings: one file for each voice, with a list of its sentences and an MP3 for each. The app loads the chosen one when it opens and keeps it in memory, so it goes on talking without a connection.
 - **`src/app/sound.js`** plays them. When a sentence has no recording, or the file did not load, the browser's own voice says it.
 
-The coach announces the exercise and target, calls out pauses, and reminds you what to do when you resume. The uneven push-up challenge includes a reminder to switch hands halfway through. The final countdown uses beeps, and then the coach says "Go!".
+The coach announces the exercise and target, calls out pauses, and reminds you what to do when you resume. The uneven push-up challenge includes a reminder to switch hands halfway through. In As many rounds as possible it says when 10, 5, 2 and 1 minutes are left. The final countdown uses beeps, and then the coach says "Go!".
 
 Between the warm-up, the exercises and the stretches the coach says which part is over and which one comes, after a chime that sounds nowhere else. It also says when to switch sides, get down on the floor or stand up.
 

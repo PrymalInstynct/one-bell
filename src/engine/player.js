@@ -99,6 +99,8 @@ export function back(state) {
   while (i > 0 && state.list[i].do !== 'work') i--;
   return { state: { ...enter({ ...state, over: false }, Math.max(0, i), events), inBlock: state.inBlock, log: state.log.filter(l => l.i < i) }, events };
 }
+/** With so many seconds left on the clock of a block, the voice says so. */
+const TO_GO = [600, 300, 120, 60];
 /** Lets `dt` seconds pass. */
 export function tick(state, dt) {
   const events = [];
@@ -113,6 +115,8 @@ export function tick(state, dt) {
     const saved = complete ? record({ ...next, t: max }) : partly(next);
     events.push('cap'); return { state: enter({ ...saved, inBlock: 0 }, i, events), events };
   }
+  // Rounds have no end of their own, so someone has to say how long it still goes on.
+  if (cap && TO_GO.some(left => state.inBlock < cap - left && next.inBlock >= cap - left)) events.push('togo');
   if (max === null) return { state: next, events };
   // A timed hold ends before the minute does. Keep the remaining time for rest.
   if (s.window && s.seconds && !state.resting && t >= s.seconds && t < max) {

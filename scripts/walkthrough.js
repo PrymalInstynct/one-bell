@@ -18,9 +18,10 @@ const serve = async name => {
   await new Promise(ok => server.once('listening', ok));
   return { store, url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); store.close(); } };
 };
+// The limits on waiting below only say when to give up. They are long because the runner is sometimes ten times slower than usual (#13).
 const must = (ok, what) => { if (!ok) throw new Error(what); };
-/** The clock of the page runs faster, so a workout takes seconds. */
-const FAST = n => `{ const real = performance.now.bind(performance); performance.now = () => real() * ${n}; }`;
+/** The clock of the page runs faster, so a workout takes seconds. `hold(true)` stops it, for a look at something that a slow computer would otherwise be too late for. */
+const FAST = n => `{ const real = performance.now.bind(performance); let off = 0, held = null; performance.now = () => held ?? real() * ${n} - off; window.hold = on => { if (on) held ??= performance.now(); else if (held !== null) { off = real() * ${n} - held; held = null; } }; }`;
 const check = async (p, name) => {
   await p.js(`${axe}; window.axe = axe`);
   // Text that is still fading in has too little contrast, so everything that moves goes to its end first.
@@ -44,7 +45,7 @@ const FILM = `{ const film = [], frame = requestAnimationFrame.bind(window), get
   let clock = null, ahead = 0; window.requestAnimationFrame = f => frame(t => f(clock ?? t + ahead));
   window.record = async secs => { const c = document.querySelector('.demo .view canvas'), from = performance.now() + ahead; for (let i = 1; i <= secs / 0.09; i++) { clock = from + i * 90; await new Promise(ok => frame(ok)); film.push(await createImageBitmap(c)); } ahead = Math.max(0, clock - performance.now()); clock = null; return film.length; };
   navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'), g = c.getContext('2d'); const from = wall(); let at = 0, turn = 0, may = 250, last = from; c.width = 640; c.height = 480; window.looked = () => { may = 250; }; filmed = () => from + at;
-    const show = () => { const now = wall(), step = Math.min(now - last, may); if (document.querySelector('.play[data-phase=work] .number')?.innerText.includes('second')) { shown += step / 3000; behind += now - last - step; } last = now; may -= step; at += step; turn = document.querySelector('.play:not([data-phase=work])') ? 0 : turn + step;
+    const show = () => { const now = wall(), step = Math.min(now - last, may); if (document.querySelector('.play[data-phase=work] .number')?.innerText.match(/second|left/)) { shown += step / 3000; behind += now - last - step; } last = now; may -= step; at += step; turn = document.querySelector('.play:not([data-phase=work])') ? 0 : turn + step;
       const part = turn / 3000 % 1, b = film[Math.floor((window.shallow && part > 0.32 && part < 0.83 ? 0.32 : part) * film.length)], k = Math.min(600 / b.width, 460 / b.height); g.fillStyle = '#b9b4aa'; g.fillRect(0, 0, 640, 480); g.drawImage(b, 320 - b.width * k / 2, 240 - b.height * k / 2, b.width * k, b.height * k); };
     show(); const out = window.stream = c.captureStream(30), run = setInterval(() => (out.getTracks()[0].readyState === 'ended' ? clearInterval(run) : show()), 33); return out; };
   window.shown = 0; const W = Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.addEventListener('message', e => { if (e.data.ms || e.data.error) window.looked(); }); } }; }`;
@@ -160,7 +161,7 @@ const plays = {
       // Stop, take a break, come back: the workout waits.
       await p.tap('.play header .end'); await p.until("document.querySelector('.sheet[open]')"); await check(p, 'ways out'); await p.tap('.sheet .btn', 'Take a break'); await p.tap('.resume'); await p.until("document.querySelector('.play')"); await p.tap('.play footer .btn', 'Go on');
       const seen = new Set();
-      for (const end = Date.now() + 90000; !(await p.js("return !!document.querySelector('.feels')"));) {
+      for (const end = Date.now() + 300000; !(await p.js("return !!document.querySelector('.feels')"));) {
         must(Date.now() < end, 'The workout did not end'); must(!p.errors.length, p.errors.join('\n'));
         const phase = await p.js("const b = document.querySelector('.play')?.dataset.phase, d = [...document.querySelectorAll('.play footer .btn')].find(e => e.textContent === 'Done'); return d ? 'reps' : b");
         if (phase && !seen.has(phase)) { seen.add(phase); await p.shot(`${shots}/walk-5-${phase}.png`); await check(p, `player ${phase}`); }
@@ -190,13 +191,14 @@ const plays = {
         const p = await browser.page({ url: s.url, ...options, before: `${FAST(6)} ${AS_ROBIN} localStorage.setItem('onebell.play', ${JSON.stringify(JSON.stringify({ ...start(w), workout: w }))})` });
         await p.tap('.resume'); await p.until("document.querySelector('.play')");
         const seen = new Set();
-        for (const end = Date.now() + 60000; !(seen.has('work') && seen.has('rest') && seen.has('section'));) {
+        for (const end = Date.now() + 240000; !(seen.has('work') && seen.has('rest') && seen.has('section'));) {
           must(Date.now() < end, `${name}: only saw ${[...seen]}`);
-          const phase = await p.js("const d = document.querySelector('.play'), b = [...document.querySelectorAll('.play footer button')]; if (d.dataset.paused === 'true') { b[1].click(); return ''; } if (d.dataset.phase === 'soft') b[2].click(); return d.dataset.phase");
+          const phase = await p.js(`const d = document.querySelector('.play'), b = [...document.querySelectorAll('.play footer button')]; if (d.dataset.paused === 'true') { b[1].click(); return ''; } if (d.dataset.phase === 'soft') b[2].click(); else if (!${JSON.stringify([...seen])}.includes(d.dataset.phase)) hold(true); return d.dataset.phase`);
           if (phase && phase !== 'soft' && !seen.has(phase)) { seen.add(phase); await sleep(100); await p.shot(`${shots}/walk-intervals-${name}-${phase}.png`); await check(p, `${name} ${phase}`); if (phase === 'section') {
-            const covers = "const a = document.querySelector('.section').getBoundingClientRect(), b = document.querySelector('.stage .view').getBoundingClientRect(); return a.bottom > b.top + 1 && a.right > b.left && a.left < b.right"; must(!(await p.js(covers)), `${name}: the banner lies on the figure`);
+            // The banner bounces while it lands, so it gets to its place before it is measured.
+            const covers = "for (const a of document.getAnimations()) if (a.effect.getComputedTiming().endTime !== Infinity) a.finish(); const a = document.querySelector('.banner').getBoundingClientRect(), b = document.querySelector('.stage .view').getBoundingClientRect(); return a.bottom > b.top + 1 && a.right > b.left && a.left < b.right"; must(!(await p.js(covers)), `${name}: the banner lies on the figure`);
             if (name === 'dark') { const size = (width, height) => p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true }); await size(854, 364); await sleep(250); must(!(await p.js(covers)), 'On its side: the banner lies on the figure'); await p.shot(`${shots}/walk-intervals-side-section.png`); await size(390, 844); }
-          } }
+          } await p.js('hold(false)'); }
           await sleep(80);
         }
         await p.close();
@@ -215,7 +217,7 @@ const plays = {
       await p.tap('.longer'); await p.until("document.querySelector('.sheet .rests')"); await p.js("const e = document.querySelector('.sheet .rests select'); e.value = '90'; e.dispatchEvent(new Event('change', { bubbles: true }))"); await sleep(300); await p.shot(`${shots}/walk-early-rests.png`); await check(p, 'rests in the player'); await p.tap('.sheet [aria-label=Close]');
       await p.until("document.querySelector('.play')?.dataset.paused === 'false' && Number(document.querySelector('.number b').textContent) > 60"); await p.shot(`${shots}/walk-early-rest.png`);
       await p.tap('.play header .end'); await p.until("/1 exercise/.test(document.querySelector('.sheet p')?.textContent)"); await sleep(300); await p.shot(`${shots}/walk-early-end.png`); await check(p, 'end in the middle');
-      await p.tap('.sheet .btn', 'Skip to stretching'); await p.until("document.querySelector('.play')?.dataset.phase === 'section' && /Exercises done/.test(document.querySelector('.section')?.textContent)"); await sleep(400); await p.shot(`${shots}/walk-early-stretch.png`); await check(p, 'between exercises and stretches');
+      await p.tap('.sheet .btn', 'Skip to stretching'); await p.until("document.querySelector('.play')?.dataset.phase === 'section' && /Exercises done/.test(document.querySelector('.banner')?.textContent)"); await sleep(400); await p.shot(`${shots}/walk-early-stretch.png`); await check(p, 'between exercises and stretches');
       await p.tap('.play header .end'); await p.tap('.sheet .btn', 'End and save'); await p.tap('.feels button', 'Just right'); await p.until("document.querySelector('.result')");
       for (const end = Date.now() + 5000; s.store.sessions(ID).length === before && Date.now() < end;) await sleep(50);
       const saved = s.store.sessions(ID); must(saved.length === before + 1 && saved.some(x => x.items.length === 1 && x.items[0].sets > 0 && !x.stretched && x.title === w.title), 'The short workout was not saved'); must(!p.errors.length, p.errors.join('\n'));
@@ -234,7 +236,7 @@ const plays = {
         const kept = await p.js("return JSON.parse(localStorage.getItem('onebell.workout')).blocks.flatMap(b => b.steps).filter(s => s.do === 'rest').map(s => s.seconds)"); must(kept.includes(90) && kept.includes(15) && !kept.includes(50), `Wrong rests in the workout: ${kept}`);
         if (name === 'phone') {
           await p.tap('.sticky .btn', 'Start'); await p.until("document.querySelector('.play')");
-          for (const end = Date.now() + 30000; !(await p.js("return document.querySelector('.play')?.dataset.phase === 'rest' && Number(document.querySelector('.number b').textContent) > 60"));) { must(Date.now() < end, 'The long rest never came'); await p.js("document.querySelector('.play footer [aria-label=Skip]')?.click(); if (document.querySelector('.play')?.dataset.phase === 'rest' && Number(document.querySelector('.number b').textContent) < 60) document.querySelectorAll('.play footer button')[1].click()"); await sleep(60); }
+          for (const end = Date.now() + 120000; !(await p.js("return document.querySelector('.play')?.dataset.phase === 'rest' && Number(document.querySelector('.number b').textContent) > 60"));) { must(Date.now() < end, 'The long rest never came'); await p.js("document.querySelector('.play footer [aria-label=Skip]')?.click(); if (document.querySelector('.play')?.dataset.phase === 'rest' && Number(document.querySelector('.number b').textContent) < 60) document.querySelectorAll('.play footer button')[1].click()"); await sleep(60); }
           await p.shot(`${shots}/walk-rest-player.png`); must(!s.store.profile(ID).rest, 'One workout changed the settings');
         }
         await p.js("location.hash = '#/settings'"); await p.until("document.querySelector('.settings .rests')"); await sleep(400); if (name === 'phone') { await p.js(pick('Between exercises', '30')); await p.js(pick('Between sets', '0')); }
@@ -259,9 +261,9 @@ const plays = {
         await heard(clips); must(await p.js('return heard.length') === clips, 'Unexpected coaching preview');
         await p.until(`JSON.parse(localStorage.getItem('onebell.device')).voiceDetail === '${name.toLowerCase()}'`);
       }
-      await p.js('heard.length = 0'); await p.tap('.chip', 'Slower'); await p.until(`${loaded} === 'heart,heart-slow'`); await heard(4); await p.tap('.chip', 'Michael'); await p.until(`${loaded} === 'heart,heart-slow,michael-slow'`); await heard(8);
-      must(await p.js('return heard[0].secs') > normal, 'Slower is not slower'); await p.js("document.querySelector('[aria-label=\"Who speaks\"]').scrollIntoView({ block: 'center' })"); await sleep(300); await p.shot(`${shots}/walk-voice-settings.png`); await check(p, 'voice settings');
-      must(await p.js("const d = JSON.parse(localStorage.getItem('onebell.device')); return d.speaker === 'michael' && d.slow === true"), 'The choice was not kept');
+      await p.js('heard.length = 0'); must(!(await p.js("return /Slower/.test(document.querySelector('#part-voice').textContent)")), 'The slow voice is back'); await p.tap('.chip', 'Michael'); await p.until(`${loaded} === 'heart,michael'`); await heard(4);
+      await p.js("document.querySelector('[aria-label=\"Who speaks\"]').scrollIntoView({ block: 'center' })"); await sleep(300); await p.shot(`${shots}/walk-voice-settings.png`); await check(p, 'voice settings');
+      must(await p.js("const d = JSON.parse(localStorage.getItem('onebell.device')); return d.speaker === 'michael'"), 'The choice was not kept');
       await p.js("location.hash = '#/workout'"); await p.until("document.querySelector('.block.main')"); await p.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await p.js('heard.length = 0');
       await p.tap('.sticky .btn', 'Start'); await heard(3, 60); // "Get ready", the movement and, once the countdown is over, its repetitions or cue. A busy computer needs a while to get there.
       must(!(await p.js('return improvised.length')), `The browser spoke: ${await p.js('return improvised.join()')}`); must(!p.errors.length, p.errors.join('\n'));
@@ -348,6 +350,34 @@ const plays = {
       }
     } finally { await p.close(); s.close(); }
   },
+  /** Read from across the room: how long it still goes on, what is work and what is a pause, and nothing small or cut off on any screen. */
+  async distance(browser) {
+    const s = await serve('distance'); fillStore(s.store);
+    const rounds = build(s.store.profile(ID), [], { format: 'density', minutes: 20, seed: 'walk' }), sets = build(s.store.profile(ID), [], { format: 'pairs', minutes: 20, seed: 'walk' });
+    const at = (w, test, more = {}) => { const play = start(w); play.i = play.list.findIndex(test); must(play.i >= 0, 'No such step'); return { ...play, workout: w, ...more }; }, main = w => w.blocks.findIndex(b => b.kind === 'main'), long = (w, test) => { const all = start(w).list.filter(test), name = x => MOVES[x.move].name.length; return x => x === undefined ? null : test(x) && name(x) === Math.max(...all.map(name)); };
+    const scenes = {
+      rounds: at(rounds, long(rounds, x => x.do === 'work' && x.block === main(rounds) && x.round === 4), { inBlock: 400 }),
+      set: at(sets, long(sets, x => x.do === 'work' && x.block === main(sets) && x.side)),
+      rest: at(sets, x => x.do === 'rest' && !x.shift && !x.section && x.seconds > 10), last: at(sets, x => x.do === 'rest' && !x.shift && !x.section && x.seconds > 10), ready: at(sets, x => x.do === 'ready' && !x.shift), warm: at(sets, x => x.do === 'work' && x.soft),
+      floor: at(sets, x => !!x.shift && !x.section), section: at(sets, x => !!x.section),
+    };
+    scenes.last.t = scenes.last.list[scenes.last.i].seconds - 4.9; const wrong = [];
+    try {
+      await Promise.all(Object.entries(scenes).map(async ([name, play]) => {
+        const p = await browser.page({ url: `${s.url}#/play`, dark: name === 'warm', before: `${FAST(0.02)} ${AS_ROBIN} localStorage.setItem('onebell.play', ${JSON.stringify(JSON.stringify(play))}); localStorage.setItem('onebell.workout', ${JSON.stringify(JSON.stringify(play.workout))});` });
+        try {
+          await p.until("document.querySelector('.play .banner b')?.textContent === 'Paused'"); await p.tap('.play footer .btn', 'Go on'); const pause = !['rounds', 'set', 'warm'].includes(name);
+          for (const [width, height] of [[375, 667], [390, 844], [844, 390], [1280, 720], [1280, 800], [820, 1180]]) {
+            await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 900 }); await sleep(400); await p.shot(`${shots}/walk-distance-${name}-${width}x${height}.png`);
+            const where = `${name} at ${width} x ${height}`, banner = await p.js("return document.querySelector('.banner b')?.textContent ?? null"); await check(p, where);
+            must(banner === { rest: 'Rest', floor: play.list[play.i].do === 'ready' && play.list[play.i].seconds <= 5 ? 'Get ready' : 'Rest', section: 'Rest', ready: 'Get ready', last: 'Get ready' }[name] || (!pause && banner === null), `${where}: the banner says ${banner}`);
+            if (name === 'rounds') must(await p.js("return /^\\d+:\\d\\d left$/.test(document.querySelector('.cap.total')?.textContent) && parseFloat(getComputedStyle(document.querySelector('.cap.total b')).fontSize) >= 34"), `${where}: no clock for the rounds`);
+            const bad = await p.js("const box = e => e.getBoundingClientRect(), foot = box(document.querySelector('.play footer')), top = box(document.querySelector('.play > header')).bottom, out = []; for (const e of document.querySelectorAll('.now :is(.phase, h1, .side, .number b, .number small, .cap, .pace, .tip), .banner :is(b, p)')) { const r = box(e), size = parseFloat(getComputedStyle(e).fontSize), name = e.className || e.tagName; if (!e.textContent || !r.width) continue; if (size < 17.5) out.push(`${name} is small: ${size}`); if (r.bottom > foot.top + 1 || r.top < top - 1 || r.left < 0 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2 && e.clientWidth || (() => { const hold = e.closest('.banner'), words = document.createRange(); words.selectNodeContents(e); const w = words.getBoundingClientRect(), h = hold && box(hold); return w.left < -1 || w.right > innerWidth + 1 || h && (w.left < h.left || w.right > h.right || r.bottom > h.bottom + 1 || r.top < h.top - 1); })()) out.push(`${name} is cut off`); } if (box(document.querySelector('.stage .view')).height < 90) out.push('the figure is too small'); return out.join()"); if (bad) wrong.push(`${where}: ${bad}`);
+          }
+        } finally { await p.close(); }
+      })); must(!wrong.length, wrong.join('\n'));
+    } finally { s.close(); }
+  },
   /** A challenge asks for a number, and beats the old record. */
   async challenge(browser) {
     const s = await serve('challenge'); fillStore(s.store); const p = await browser.page({ url: `${s.url}#/progress`, before: `${FAST(16)} ${AS_ROBIN}` });
@@ -358,7 +388,7 @@ const plays = {
       await p.tap('[aria-label="Bell"] .chip', '12 kg'); await p.until("document.querySelector('.best')?.innerText.includes('first target')");
       await p.tap('[aria-label="Bell"] .chip', '16 kg'); await p.until("document.querySelector('.best input')?.checked === false");
       await p.tap('.best .switch'); await p.tap('.sticky .btn', 'Start');
-      for (const end = Date.now() + 80000; !(await p.js("return !!document.querySelector('.feels')"));) { must(Date.now() < end, 'The challenge did not end'); await p.js("const d = document.querySelector('.play'), b = [...document.querySelectorAll('.play footer button')]; if (d?.dataset.paused === 'true') b[1].click(); else if (d && d.dataset.phase !== 'work') b[2].click()"); await sleep(150); }
+      for (const end = Date.now() + 240000; !(await p.js("return !!document.querySelector('.feels')"));) { must(Date.now() < end, 'The challenge did not end'); await p.js("const d = document.querySelector('.play'), b = [...document.querySelectorAll('.play footer button')]; if (d?.dataset.paused === 'true') b[1].click(); else if (d && d.dataset.phase !== 'work') b[2].click()"); await sleep(150); }
       for (const value of ['0', '1.5', '2001', '']) {
         await p.js(`const input = document.querySelector('.ask input'); input.value = '${value}'; input.dispatchEvent(new Event('input', { bubbles: true }));`);
         await p.until("document.querySelectorAll('.feels button:disabled').length === 3");
@@ -370,7 +400,7 @@ const plays = {
   },
   /** A workout in front of the camera. There is nobody in the pipeline, so the figure of the app does the squats: a film of it takes the place of the camera. */
   async camera(browser) {
-    const slow = 120; // Seconds. The film waits for the coach, so on a slow or hot computer a squat takes 20 seconds and not three.
+    const slow = 300; // Seconds. The film waits for the coach, so on a slow or hot computer a squat takes 20 seconds and not three.
     const s = await serve('camera'); fillStore(s.store);
     const squats = more => ({ do: 'work', move: 'goblet-squat', side: null, ...more }), w = { ...build(s.store.profile(ID), [], { format: 'pairs', minutes: 8, seed: 'walk' }), picks: ['goblet-squat'], blocks: [{ name: 'Squats', kind: 'main', steps: [squats({ reps: 3 }), { do: 'rest', seconds: 6 }, squats({ seconds: 10 })] }] };
     const me = AS_ROBIN, mirror = "document.querySelector('.mirror[data-status=on] canvas')?.dataset.speed", number = "document.querySelector('.play .number')?.innerText.replace(/\\s+/g, ' ')";

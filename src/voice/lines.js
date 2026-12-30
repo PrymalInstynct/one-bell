@@ -62,6 +62,7 @@ export function announce(event, now, blocks, where = '') {
   if (event === 'half') return MOVES[at.move].say[1] ?? 'Halfway';
   if (event === 'minute' && blocks[at.block]?.test === 'pushup-2') return '1 minute to go. Switch hands.';
   if (event === 'minute') return `${count(Math.round((limit(at) - now.t) / 60), 'minute')} to go`;
+  if (event === 'togo') return `${count(Math.round((blocks[at.block].cap - now.inBlock) / 60), 'minute')} to go`;
   if (event === 'end') return 'That’s it';
   if (event === 'cap') return 'Time! Well done.';
   return '';

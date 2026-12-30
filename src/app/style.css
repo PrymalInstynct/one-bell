@@ -190,16 +190,18 @@ button:disabled { cursor: default; }
 /* ---- Player ---- */
 .play { position: fixed; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); background: var(--drain); color: var(--on); isolation: isolate; overflow: hidden; }
 .play .level { position: absolute; inset: 0; z-index: -1; background: var(--accent); transform-origin: bottom; transition: transform .12s linear; }
-.play[data-phase=rest] { background: var(--rest); color: #f6f7f9; } .play[data-phase=rest] .level { background: var(--rest-level); }
-.play[data-phase=soft], .play[data-phase=ready] { background: var(--bg); color: var(--text); }
-.play[data-phase=soft] .level, .play[data-phase=ready] .level { background: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
-/* Between two parts of a workout everything looks different, so that it is clear from anywhere in the room. */
-.play[data-phase=section] { background: color-mix(in srgb, var(--pop) 70%, #fff); color: var(--on-pop); } .play[data-phase=section] .level { background: var(--pop); }
-.play[data-phase=section] footer .btn { background: var(--on-pop); color: #fff; }
-.play { --banner: 136px; } .play[data-phase=section] .stage { margin-top: var(--banner); }
-.section { grid-area: 2 / 1; align-self: start; height: calc(var(--banner) - 10px); z-index: 1; margin: 10px 14px 0; display: grid; align-content: center; border-radius: 16px; background: var(--on-pop); color: #fff; text-align: center; pointer-events: none; animation: land .3s cubic-bezier(.2, 1.6, .4, 1); }
-.section b { font-size: clamp(2.2rem, 11vmin, 3.6rem); line-height: 1.05; font-weight: 900; font-stretch: 112%; color: var(--pop); } .section p { font-weight: 700; font-size: 1.15rem; }
-@media (max-height: 600px) { .play { --banner: 84px; } .section b { font-size: 2rem; } .section p + b + p { display: none; } }
+/* Every pause is dark, has a banner that says so, and a figure that stands still. Work is blue, or light in the warm-up and the stretches: the same in light and dark mode, or the warm-up would look like a rest at night. */
+.play:is([data-phase=rest], [data-phase=ready], [data-phase=section]) { background: var(--rest); color: #f6f7f9; } .play:is([data-phase=rest], [data-phase=ready], [data-phase=section]) .level { background: var(--rest-level); }
+.play:is([data-phase=rest], [data-phase=ready], [data-phase=section]) .stage .view { opacity: .6; }
+.play[data-phase=soft] { background: #eff0fb; color: var(--ink); } .play[data-phase=soft] .level { background: color-mix(in srgb, var(--accent) 30%, #eff0fb); }
+.play { --banner: 124px; } .play:has(> .banner) .stage { margin-top: var(--banner); }
+.banner { grid-area: 2 / 1; align-self: start; height: calc(var(--banner) - 10px); z-index: 1; margin: 10px 14px 0; container-type: size; display: grid; align-content: center; border-radius: 16px; background: #f6f7f9; color: var(--ink); text-align: center; pointer-events: none; animation: land .3s cubic-bezier(.2, 1.6, .4, 1); }
+/* As large as the word and the banner allow. */
+.banner b { font-size: min(92cqh, 100cqw / (var(--len) * .84 + .4)); line-height: .9; font-weight: 900; font-stretch: 112%; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; } .banner b:not(:only-child) { font-size: min(62cqh, 100cqw / (var(--len) * .84 + .4)); }
+.banner p { font-weight: 750; font-size: clamp(1.1rem, min(22cqh, 5.6cqw), 2.4rem); line-height: 1.1; margin-top: 2px; }
+.play[data-phase=section] .banner { background: var(--pop); color: var(--on-pop); }
+@media (min-height: 1000px) { .play { --banner: 190px; } }
+@media (max-height: 760px) { .play { --banner: 100px; } }
 .play header { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 10px 0; }
 .play .end { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
 .play .sheet header { padding: 0; }
@@ -209,15 +211,20 @@ button:disabled { cursor: default; }
 .parts i { display: block; height: 100%; background: currentColor; transform-origin: left; transition: transform .3s; }
 .play .stage { min-height: 0; grid-area: 2 / 1; } .play header { grid-row: 1; } .play .now { grid-row: 3; } .play footer { grid-row: 4; }
 .now { padding: 4px var(--side) 0; text-align: center; }
-.now .phase { font-weight: 650; min-height: 1.5em; }
-.now h1 { font-size: clamp(1.7rem, 8vw, 3rem); }
-.now .side { font-weight: 650; min-height: 1.5em; margin-top: 6px; }
+/* Nothing that is read during a set is smaller than this: the phone lies two or three metres away. */
+.now .phase, .now .side { font-size: clamp(1.4rem, 3.6vw, 2.4rem); line-height: 1.25; font-weight: 700; min-height: 1.25em; }
+.now .phase b { font-weight: 900; }
+.now h1 { font-size: clamp(2.1rem, 10vw, 4.2rem); }
+.now .side { margin-top: 4px; }
 .number { display: flex; justify-content: center; align-items: baseline; gap: 12px; }
 .number b { font-size: clamp(5.5rem, min(31vw, 22svh), 13rem); line-height: .92; font-weight: 900; font-stretch: 116%; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.number small { font-size: 1.2rem; font-weight: 700; }
-.number.word b { font-size: clamp(4.5rem, min(27vw, 22svh), 13rem); } .number.word small { font-size: 2.2rem; min-width: 1ch; font-variant-numeric: tabular-nums; }
-.cap { font-weight: 700; font-variant-numeric: tabular-nums; }
-.tip { min-height: 3em; line-height: 1.35; max-width: 44ch; margin: 6px auto 0; display: grid; place-items: center; }
+.number small { font-size: clamp(2.1rem, 7vw, 4rem); font-weight: 800; letter-spacing: -.01em; }
+/* "of 7" is half of what it takes to know how many are left. */
+.play .number.live small { font-size: clamp(3.2rem, min(17vw, 12svh), 7rem); font-weight: 900; font-stretch: 112%; letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.number.word b { font-size: clamp(4.5rem, min(27vw, 22svh), 13rem); } .number.word small { font-size: 3.4rem; min-width: 1ch; font-variant-numeric: tabular-nums; }
+.cap { font-size: clamp(1.5rem, 4vw, 2.6rem); line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cap.total { font-size: clamp(1.9rem, 6vw, 3.2rem); } .cap.total b { font-size: clamp(3rem, 11vw, 6rem); line-height: 1; font-weight: 900; font-stretch: 112%; letter-spacing: -.03em; }
+.play .tip { font-size: clamp(1.35rem, 3.4vw, 2.2rem); font-weight: 600; } .tip { min-height: 3em; line-height: 1.25; max-width: 44ch; margin: 6px auto 0; display: grid; place-items: center; }
 .play footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); }
 .play footer .btn { flex: 1; max-width: 420px; min-height: 76px; font-size: 1.35rem; background: var(--pop); color: var(--on-pop); }
 .play footer .round { width: 64px; height: 64px; font-weight: 750; }
@@ -234,7 +241,7 @@ button:disabled { cursor: default; }
 .mirror[data-status=opening] { opacity: .5; }
 .play .mirror { position: absolute; right: 12px; bottom: 6px; width: min(36%, 340px); pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 35%, transparent); }
 .play .mirror[data-tall=true] { width: min(24%, 200px, 30svh * var(--shape)); }
-.tip.say { font-size: 1.25rem; font-weight: 720; }
+.tip.say { font-size: 1.4rem; } .play .tip.say { font-weight: 750; }
 /* The verdict on a repetition. Read from three steps away in the middle of a swing, so: one word, one sign, and the edge of the whole screen. It covers the heading and leaves the camera and the figure free. */
 .verdict { --hue: var(--heat); position: absolute; inset: 0; z-index: 2; pointer-events: none; container-type: size; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; gap: 0 14px; color: var(--on-pop); border-radius: 14px; background: var(--hue); }
 .verdict[data-kind=clean] { --hue: var(--good); } .verdict[data-kind=unsure] { --hue: #f6f7f9; }
@@ -247,14 +254,14 @@ button:disabled { cursor: default; }
 .gain { padding: .2em .6em; border-radius: 99px; background: var(--on-pop); color: var(--good); font-size: clamp(1rem, min(5cqw, 24cqh), 2.2rem); font-weight: 850; animation: land .3s .12s both; }
 @keyframes land { from { transform: scale(1.7); opacity: 0; } }
 @keyframes refuse { 0%, 100% { transform: none; } 20% { transform: translateX(-5%) rotate(-2deg); } 45% { transform: translateX(4%) rotate(1.5deg); } 70% { transform: translateX(-2%); } }
-.chain { position: absolute; left: calc(14px + 1.6vmin); bottom: 8px; z-index: 1; display: grid; line-height: .9; font-weight: 750; pointer-events: none; } .chain b { font-size: clamp(3rem, 15vw, 7rem); font-weight: 900; font-stretch: 116%; letter-spacing: -.05em; font-variant-numeric: tabular-nums; transform-origin: 0 100%; animation: land .2s; } .chain span { padding: .25em 0; }
+.chain { position: absolute; left: calc(14px + 1.6vmin); bottom: 8px; z-index: 1; display: grid; line-height: .9; font-weight: 750; pointer-events: none; } .chain b { font-size: clamp(3rem, 15vw, 7rem); font-weight: 900; font-stretch: 116%; letter-spacing: -.05em; font-variant-numeric: tabular-nums; transform-origin: 0 100%; animation: land .2s; } .chain span { padding: .25em 0; font-size: clamp(1.3rem, 4.5vmin, 2.2rem); white-space: nowrap; }
 .chain[data-hot=true] { padding: 8px 14px 4px; border-radius: 12px; background: var(--good); color: var(--on-pop); }
 .marks { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 5px; min-height: 26px; margin: 8px 0 2px; }
 .marks i { width: 14px; height: 24px; border-radius: 5px; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent); } .marks i[data-kind] { box-shadow: 0 0 0 1.5px var(--on-pop); animation: land .2s; }
 .marks [data-kind=clean] { background: var(--good); } .marks [data-kind=fault] { background: var(--heat); transform: rotate(24deg); } .marks [data-kind=half] { background: var(--heat); height: 11px; } .marks [data-kind=unsure] { background: #f6f7f9; height: 11px; border-radius: 50%; width: 11px; }
 .seen { position: relative; min-width: 0; } .seen .chain { left: 12px; } .seen .chain:not([data-hot=true]) { color: #fff; text-shadow: 0 0 10px #000; }
 /* A line of its own size, or the figure above would jump with every remark. */
-.play .tip { min-height: 3.75rem; }
+.play .tip { min-height: 2.5em; }
 .watch-page .marks { justify-content: start; }
 .voiceless { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; } .voiceless .icon { flex: none; width: 24px; height: 24px; }
 .glass { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 14px; gap: 10px; align-items: stretch; border-radius: 16px; padding: 10px; }
@@ -377,8 +384,7 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: var(--bg); border-r
   .welcome { grid-template: 100vh / minmax(0, 1fr) minmax(0, 1fr); } .welcome form { align-content: center; padding-left: 60px; }
   .play { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.15fr) minmax(0, 1fr); } .play header { grid-column: 1 / -1; } .play .stage { grid-area: 2 / 1 / span 2; } .play .now { grid-area: 2 / 2; align-self: center; } .play footer { grid-area: 3 / 2; padding-bottom: 40px; }
   .play .chain { bottom: calc(14px + 1.6vmin); } .play .mirror { right: 12px; bottom: calc(14px + 1.6vmin); }
-  .pace { font-size: clamp(1.15rem, 1.7vw, 1.6rem); }
-  .now h1 { font-size: clamp(2.4rem, 4.4vw, 4.4rem); } .number b { font-size: clamp(8rem, 17vw, 18rem); } .number.word b { font-size: clamp(6rem, 13vw, 14rem); } .tip { font-size: 1.15rem; }
+  .now h1 { font-size: clamp(2.6rem, 4.6vw, 4.6rem); } .number b { font-size: clamp(8rem, 17vw, 18rem); } .number.word b { font-size: clamp(6rem, 13vw, 14rem); } .tip { font-size: 1.15rem; }
 }
 /* The page for practice on an upright phone: the preview takes what the count, the hint and the buttons leave. */
 @media (max-width: 899px) and (orientation: portrait) {
@@ -391,7 +397,7 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: var(--bg); border-r
 /* A phone that lies on its side: the figure and the camera on the left, the numbers on the right, all of it smaller. */
 @media (orientation: landscape) and (max-height: 500px) {
   .play { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.1fr) minmax(0, 1fr); } .play header { grid-column: 1 / -1; } .play .stage { grid-area: 2 / 1 / span 2; } .play .now { grid-area: 2 / 2; align-self: center; } .play footer { grid-area: 3 / 2; padding: 6px 14px calc(8px + env(safe-area-inset-bottom)); }
-  .play .now h1 { font-size: 1.6rem !important; } .play .number b { font-size: 24svh; } .play .number small { font-size: 1rem; } .play .tip { min-height: 0; font-size: .95rem; margin-top: 2px; } .play .now .side { margin-top: 0; }
+  .play .now h1 { font-size: 1.9rem !important; } .play .number b { font-size: 24svh; } .play .number small { font-size: 1.7rem; } .play .number.live small { font-size: 15svh; } .play .cap.total { font-size: 1.4rem; } .play .cap.total b { font-size: 2.2rem; } .play .tip { min-height: 0; margin-top: 2px; } .play .tip:not(.say) { display: none; } .play .now :is(.phase, .side) { font-size: 1.2rem; margin-top: 0; }
   .play footer .btn { min-height: 56px; } .play footer .round { width: 52px; height: 52px; } .play .chain, .play .mirror { bottom: 8px; }
   /* The page for practice: the preview as high as the screen allows, and next to it all that is read from three steps away. */
   .watch-page { --room: calc(100svh - var(--tabs) - var(--under)); grid-template-columns: auto 44px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; column-gap: 16px; align-items: start; padding: 10px max(var(--side), env(safe-area-inset-right)) 40px max(var(--side), env(safe-area-inset-left)); }
@@ -423,7 +429,8 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: var(--bg); border-r
 .play[data-focus=true] > header > :is(.timer-control, .compare, .parts, .round:not(.focus-toggle,.quick-toggle)) { display: none; }
 .play[data-focus=true] .end { margin-right: auto; }
 .play[data-focus=true] :is(.longer, .chain, .marks, .pace) { display: none; }
-.play[data-focus=true] .focus-next { text-align: center; font-size: .96rem; padding-inline: 12px; }
+.pace { font-size: clamp(1.35rem, 3.4vw, 2.2rem); line-height: 1.2; font-weight: 650; }
+.play[data-focus=true] .focus-next { text-align: center; font-size: 1.4rem; line-height: 1.2; font-weight: 650; padding-inline: 12px; }
 .focus-next b { margin-right: 6px; }
 @media (min-width: 900px) and (min-height: 501px) {
   .play { grid-template-rows: auto minmax(0, 1fr) auto auto; }
@@ -432,26 +439,28 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: var(--bg); border-r
   .play .timeline { display: grid; grid-area: 4 / 1 / auto / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px 16px 16px; }
   .timeline li { border-radius: 14px; display: grid; align-content: center; line-height: 1.25; gap: 3px; padding: 12px 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
   .timeline li:first-child { background: var(--pop); color: var(--on-pop); }
-  .timeline small { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 750; }
-  .timeline span { font-size: .94rem; }
+  .timeline small { font-size: 1.1rem; font-weight: 750; }
+  .timeline b { font-size: 1.4rem; line-height: 1.1; } .timeline span { font-size: 1.2rem; }
   .play .now { padding-inline: 18px; container-type: inline-size; }
-  .play .now h1 { font-size: min(10cqw, 7svh); }
-  .play .number b { font-size: min(39cqw, 23svh); }
+  .play .now h1 { font-size: min(8.3cqw, 7svh); }
+  .play .now :is(.phase, .side) { font-size: clamp(1.5rem, min(4.8cqw, 4svh), 2.6rem); }
+  .play .number b { font-size: min(39cqw, 23svh); } .play .number small { font-size: clamp(2rem, min(8cqw, 6svh), 4.4rem); } .play .number.live small { font-size: min(20cqw, 13svh); } .play .number.word small { font-size: min(14cqw, 11svh); }
+  .play .cap, .play .pace { font-size: clamp(1.5rem, min(4.8cqw, 4svh), 2.6rem); } .play .cap.total { font-size: clamp(2rem, min(7cqw, 5svh), 4rem); } .play .cap.total b { font-size: min(14cqw, 10svh); }
   .play .number.challenge b { font-size: min(28cqw, 20svh); }
   .play .number.word b { font-size: min(31cqw, 21svh); }
-  .play .tip { font-size: clamp(1.25rem, 1.9vw, 2rem); line-height: 1.2; font-weight: 650; }
+  .play .tip { font-size: clamp(1.5rem, min(2.2vw, 4svh), 2.6rem); line-height: 1.2; font-weight: 650; }
   .play[data-compare=true] { grid-template-columns: minmax(0, 1.65fr) minmax(360px, 1fr); }
   .play[data-compare=true] .stage .view { right: 50%; }
   .play[data-compare=true] .stage .mirror { width: min(49%, 49svh * var(--shape, 1.7778)); top: 50%; right: 1%; bottom: auto; transform: translateY(-50%); }
-  .play[data-focus=true] .focus-next { grid-area: 4 / 1 / auto / -1; font-size: 1.2rem; padding-bottom: 16px; }
+  .play[data-focus=true] .focus-next { grid-area: 4 / 1 / auto / -1; font-size: 1.8rem; padding-bottom: 16px; }
 }
 @media (min-width: 900px) and (min-height: 501px) and (max-height: 720px) {
   .play .timeline { padding-block: 4px 8px; }
-  .timeline li { padding: 7px 10px; font-size: .91rem; }
+  .timeline li { padding: 7px 10px; }
   .timeline span { display: none; }
   .play .now h1 { font-size: min(8cqw, 5svh); }
-  .play .number b { font-size: min(28cqw, 16svh); }
-  .play .tip { font-size: 1.12rem; min-height: 2em; }
+  .play .number b { font-size: min(32cqw, 19svh); }
+  .play .tip { min-height: 0; }
   .play footer { padding-block: 4px 10px; }
   .play footer .btn { min-height: 60px; }
 }
@@ -462,6 +471,8 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: var(--bg); border-r
   .play footer { gap: 8px; padding-inline: 10px; }
   .play .btn.big { padding-inline: 8px; }
 }
+/* On a short phone the figure matters more in a pause than a reminder of how to do it. */
+@media (max-width: 899px) and (max-height: 760px) and (orientation: portrait) { .banner ~ .now .tip:not(.say) { display: none; } }
 @media (max-width: 390px) {
   .play > header .round { width: 44px; height: 44px; }
   .play > header .timer-control { display: none; }

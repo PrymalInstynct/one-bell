@@ -28,7 +28,7 @@ describe('counting', () => {
   it.each([['swing', 'swing', 17], ['squat', 'goblet-squat', 5], ['squat', 'rack-squat', 5], ['floor-press', 'floor-press', 5], ['row', 'row', 3], ['row', 'two-hand-row', 3], ['one-hand-swing', 'one-hand-swing', 14]])('counts the real %s as %s: %i', (name, move, n) => {
     for (const side of MOVES[move].sides === 2 ? ['L', 'R', null] : [null]) { const r = show(move, side, clip(name)); expect(r.reps).toBe(n); expect(r.cues).toEqual({}); expect(r.events.some(e => e.type === 'lost')).toBe(false); }
   });
-  it('knows nearly every strength move from its figure', () => { expect(COUNTED.length).toBeGreaterThan(30); for (const id of COUNTED) expect(plan(id).R.power, id).toBeGreaterThan(3); for (const id of ['halo', 'slingshot', 'figure-eight']) expect(counts(id)).toBe(false); });
+  it('knows nearly every strength move from its figure', () => { expect(COUNTED.length).toBeGreaterThan(30); for (const id of COUNTED) expect(plan(id).R.power, id).toBeGreaterThan(3); expect(counts('halo')).toBe(true); for (const id of ['slingshot', 'figure-eight']) expect(counts(id)).toBe(false); });
   // The film is made up: someone else's size and tempo, a point that is off by 2 cm, one side half hidden.
   it.each(COUNTED)('counts five rounds of %s, and finds nothing wrong with them', move => {
     for (const [seed, more] of [{}, { view: 90 }, { tempo: 1.3, size: 1.1 }, { tempo: 0.75, size: 0.88 }].entries()) for (const side of MOVES[move].sides === 2 ? ['R', 'L'] : [null]) {
@@ -38,6 +38,15 @@ describe('counting', () => {
     }
   });
   it.each(['goblet-squat', 'swing', 'press', 'row', 'deadlift', 'bell-push-up', 'reverse-lunge'])('does not count picking up the bell before a set of %s', move => { for (const seed of [1, 2, 3]) expect(show(move, sideOf(move), film(move, { reps: 4, around: 'before', seed })).reps).toBe(4); });
+  // The other way round every time, as the cue asks, and behind the head the camera only guesses where the hands are: next to the ears.
+  it('counts halos in both directions, with the hands out of sight behind the head', () => {
+    const halos = ({ hide = null, ...o }) => { const out = []; for (let k = 0; k < 6; k++) { const one = film('halo', { ...o, reps: 1, around: false, seed: o.seed * 10 + k }).map(([b]) => b); out.push(...(k % 2 ? one.reverse() : one)); }
+      return out.map((b, i) => { if (hide !== null) for (const s of ['R', 'L']) { const { wrist, shoulder, ear } = b[s]; if (wrist[1] > shoulder[1] - 0.02 && wrist[2] < shoulder[2] + 0.02) b[s].wrist = [ear[0], ear[1], ear[2], hide]; } return [b, i / 15]; }); };
+    for (const view of [0, 10, 30, 45]) for (const tempo of [0.4, 1, 1.4]) for (const hide of [null, 0.1, 0.6]) for (const seed of [1, 2, 3]) {
+      const r = show('halo', null, halos({ view, tempo, hide, seed })), what = JSON.stringify({ view, tempo, hide, seed }); expect(r.reps, what).toBe(6); expect(r.events.some(e => e.type === 'lost'), what).toBe(false);
+    }
+  });
+  it('does not take other movements for halos', () => { for (const other of ['goblet-squat', 'curl', 'deadlift', 'swing', 'two-hand-row']) expect(show('halo', null, film(other, { reps: 5, view: 10 })).reps, other).toBe(0); for (const seed of [1, 2, 3]) expect(show('halo', null, film('halo', { reps: 5, view: 10, seed })).reps).toBe(5); });
   it('adds up both hands when they change in the middle of a set', () => {
     for (const move of ['snatch', 'one-hand-swing', 'press', 'row']) for (const planned of [null, 'R']) {
       const first = film(move, { side: 'R', reps: 5, around: false }), end = first.at(-1)[1] + 0.1;

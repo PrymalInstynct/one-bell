@@ -1,4 +1,4 @@
-// The player. Readable from across the room: the colour says work or rest, the big number says how much.
+// The player. Readable from across the room: dark with a banner and a figure that stands still is a pause, everything else is work. The big number says how much.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MOVES } from '../../data/moves.js';
 import { FORMATS } from '../../engine/formats.js';
@@ -8,7 +8,7 @@ import { personalBest } from '../../engine/progress.js';
 import { counts, spot, watches } from '../../eye/coach.js';
 import { GO, MOVE, PART, ahead, announce, inARow, voiceLine } from '../../voice/lines.js';
 import { Chain, Marks, Mirror, Verdict, answer, useCoach, useEye } from '../eye.jsx';
-import { Demo, night } from '../figure.jsx';
+import { Demo } from '../figure.jsx';
 import { awake, buzz, hush, play as sound, speak, unlock } from '../sound.js';
 import { keepPlay, set, useApp } from '../state.js';
 import { amount, clock, count, sideName, weight } from '../text.js';
@@ -52,6 +52,7 @@ export function Play() {
       if (e === 'ready' && !events.includes('cap')) { if (at.section) { sound('section'); buzz([120, 80, 120, 80, 300]); } else if (at.shift) { sound('rest'); buzz(120); } speak(`${streak(now)} ${words(e)}`.trim()); }
       if (e === 'rest') { sound('rest'); buzz(120); speak(`${streak(now)} ${words(e)}`.trim()); }
       if (e === 'half' || e === 'minute') { sound('count'); speak(voiceLine(app.device.voiceDetail, e === 'half' ? 'half' : 'essential', words(e), e === 'half' ? MOVES[at.move].say[2] : '')); }
+      if (e === 'togo' && !events.includes('ready') && !events.includes('go')) { sound('count'); speak(words(e)); }
       if (e === 'cap') { sound('bell'); speak([words(e), events.includes('ready') ? `${streak(now)} ${words('ready')}` : ''].filter(Boolean).join(' ')); }
       if (e === 'end') { if (!events.includes('cap')) { sound('bell'); hush(); if (now.log.length) speak(words(e)); } buzz([100, 60, 200]); }
       if (e === 'asleep') { hush(); speak('Paused'); }
@@ -105,7 +106,10 @@ export function Play() {
 
   if (s.over) return <Finish state={s} workout={w} onBack={() => act(back)} />;
   const working = step.do === 'work' && !s.resting, shown = working ? step : next ?? step, m = MOVES[shown.move], soft = !!shown.soft;
-  const max = working && step.window && step.seconds ? step.seconds : limit(step), left = max === null ? null : max - s.t, cap = s.caps[step.block], phase = working ? (soft ? 'soft' : 'work') : step.section ? 'section' : step.do === 'ready' && !step.short ? 'ready' : step.short && !step.shift ? 'soft' : 'rest', todo = !working && !step.section && MOVE[step.shift];
+  const max = working && step.window && step.seconds ? step.seconds : limit(step), left = max === null ? null : max - s.t, cap = s.caps[step.block], phase = working ? (soft ? 'soft' : 'work') : step.section ? 'section' : step.do === 'ready' && !step.shift ? 'ready' : 'rest', todo = !working && MOVE[step.shift];
+  // Every pause says what it is in the same place, however short, and the last seconds of it call for the bell.
+  const banner = s.paused ? 'Paused' : working ? null : phase === 'ready' || left <= 5 ? 'Get ready' : 'Rest';
+  const round = shown.rounds > 1 ? `${w.format === 'cards' ? 'Card' : 'Round'} ${shown.round} of ${shown.rounds}` : shown.round && block.cap ? `Round ${shown.round}` : null, total = cap && !step.section;
   const air = working ? breath(step, s.t) : null, cue = m.frames.filter(f => f.cue), tip = air ? m.frames[air.frame].cue : step.do === 'work' ? cue[Math.floor(s.t / 7) % cue.length]?.cue : cue[0]?.cue;
   const open = Object.keys(rests(s)), change = quick => { setTiming({ on: s.paused, quick }); if (!s.paused) pause(true); };
   const closeSettings = () => { setTiming(null); if (!timing.on) pause(false); };
@@ -117,7 +121,7 @@ export function Play() {
   // With the camera the big number counts up; without it, it says how many to do.
   const counting = sees && working && !soft && counts(step.move), n = s.eye?.reps ?? 0, live = counting && step.reps && (n > 0 || mate.now.sight === 'ok'), run = sees ? chain(marks(s)) : 0;
   const watched = sees && !soft && watches(shown.move), say = !app.device.camera || s.paused ? null : eye.status === 'failed' ? eye.error : eye.status === 'opening' ? 'Starting the camera' : !watched ? null : mate.now.remark?.text ?? mate.now.hint ?? (working ? (counting ? null : 'Count this one yourself') : spot(shown.move));
-  const pace = paceFor(s, w, best);
+  const long = left >= 100 || (working && max >= 60), pace = paceFor(s, w, best);
   const level = air ? air.full : cap && working ? 1 - s.inBlock / cap : max !== null ? left / max : 1;
   return (
     <main ref={root} class="play" data-focus={focus} data-compare={sees && compare} data-phase={phase} data-paused={s.paused}>
@@ -131,22 +135,22 @@ export function Play() {
         <button type="button" class="round quick-toggle" aria-label="Quick settings" onClick={() => change(true)}><Icon name="gear" /></button>
         <button type="button" class="round focus-toggle" aria-label={focus ? 'Exit focus mode' : 'Enter focus mode'} title={focus ? 'Exit focus mode' : 'Enter focus mode'} onClick={toggle}><Icon name={focus ? 'shrink' : 'focus'} /></button>
       </header>
-      <Demo class="stage" move={shown.move} side={shown.side ?? undefined} bell={w.bell} dark={phase === 'rest' || (!['work', 'section'].includes(phase) && night())} playing={!s.paused} clock={m.phases ? (working ? s.t : 0) : null} sparing={app.device.camera && eye.status !== 'failed'}>
+      <Demo class="stage" move={shown.move} side={shown.side ?? undefined} bell={w.bell} dark={!working} frame={working ? null : m.cover} playing={!s.paused} clock={m.phases ? (working ? s.t : 0) : null} sparing={app.device.camera && eye.status !== 'failed'}>
         {shown.card && working && <div key={s.i} class={`playing-card ${RED.has(shown.card.suit) ? 'red' : ''}`}><b>{shown.card.face}</b><span>{shown.card.suit}</span></div>}
         {app.device.camera && eye.status !== 'failed' && <Mirror eye={eye} />}
         {!s.paused && <Chain run={run} />}
       </Demo>
-      {phase === 'section' && <div class="section" key={s.i}><p>{PART[step.section.from].over}</p><b>{PART[step.section.to].name}</b><p>Rest, then start with</p></div>}
+      {banner && <div class="banner" key={`${s.i} ${banner}`}><b style={{ '--len': banner.length }}>{banner}</b>{!working && !s.paused && (step.section ? <p>{PART[step.section.from].over}. Next: {PART[step.section.to].name}</p> : todo && <p>{todo}</p>)}</div>}
       <section class="now">
         <div class="heading">
-        <p class="phase">{s.paused ? 'Paused' : working ? [block.name, step.rounds > 1 && `${w.format === 'cards' ? 'card' : 'round'} ${step.round} of ${step.rounds}`, step.round && block.cap && `round ${step.round}`, step.note].filter(Boolean).join(', ') : todo || (step.do === 'ready' && !step.short && !step.section ? block.name : 'Next')}</p>
+        <p class="phase">{working ? [round ?? (step.note ? null : block.name), step.note].filter(Boolean).join(', ') : <><b>{s.i === 0 ? 'First' : 'Next'}</b>{round && !step.section && ` · ${round}`}</>}</p>
         <h1>{m.name}</h1>
         <p class="side">{[sideName(shown.side, m), !working && amount(shown), m.kind === 'lift' && !soft && weight(w.bell, app.me.unit)].filter(Boolean).join(', ')}</p>
         {sees && !s.paused && <Verdict now={mate.now} gain={gain.current.key === mate.now.verdict?.key ? gain.current.points : 0} />}
         </div>
-        <div class={air ? 'number word' : working && step.count ? 'number challenge' : 'number'} aria-live="off">{air ? <><b>{air.say}</b><small>{air.n}</small></> : live ? <><b>{n}</b><small>of {step.reps}</small></> : working && step.reps ? <><b>{step.reps}</b><small>{step.reps === 1 ? 'rep' : 'reps'}</small></> : left !== null ? <><b>{left >= 100 || (working && max >= 60) ? clock(left) : Math.max(0, Math.ceil(left - 0.02))}</b><small>{working ? (step.count ? 'left' : 'seconds') : step.do === 'ready' && !step.section && !step.shift ? 'get ready' : 'rest'}</small></> : null}</div>
+        <div class={air ? 'number word' : live ? 'number live' : working && step.count ? 'number challenge' : 'number'} aria-live="off">{air ? <><b>{air.say}</b><small>{air.n}</small></> : live ? <><b>{n}</b><small>of {step.reps}</small></> : working && step.reps ? <><b>{step.reps}</b><small>{step.reps === 1 ? 'rep' : 'reps'}</small></> : left !== null ? <><b>{long ? clock(left) : Math.max(0, Math.ceil(left - 0.02))}</b><small>{long ? 'left' : 'seconds'}</small></> : null}</div>
         {counting && <Marks marks={s.eye?.marks ?? ''} target={step.reps} />}
-        {air ? <p class="cap">{clock(left)} left</p> : cap && working ? <p class="cap">{clock(cap - s.inBlock)} left</p> : step.window && working && step.reps ? <p class="cap">{clock(left)} in this minute</p> : counting && !step.reps && n > 0 && !pace ? <p class="cap">{count(n, 'rep')} so far</p> : null}
+        {air ? <p class="cap">{clock(left)} left</p> : total ? <p class="cap total"><b>{clock(cap - s.inBlock)}</b> left</p> : step.window && working && step.reps ? <p class="cap">{clock(left)} in this minute</p> : counting && !step.reps && n > 0 && !pace ? <p class="cap">{count(n, 'rep')} so far</p> : null}
         {pace && <Pace pace={pace} />}
         {!working && step.do === 'rest' && open.length > 0 && <button type="button" class="btn small quiet longer" onClick={() => change(false)}>Change rest times</button>}
         <p class={say ? 'tip say' : 'tip'} role={say ? 'status' : undefined}>{say ?? tip}</p>

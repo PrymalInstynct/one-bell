@@ -8,9 +8,9 @@ export const flip = frames => frames.map(f => ({ ...f, pose: mirror(f.pose) }));
 export const track = (frames, n = 60) => Array.from({ length: n }, (_, i) => { const j = pose(frames, duration(frames) * i / n); return { m: measures(fromFigure(j)), hand: hands(j), at: i / n }; });
 const hands = j => (j.bell?.p ? j.bell.p.y : (j.handR.grip.y + j.handL.grip.y) / 2) + j.chest.p.y + j.pelvis.p.y;
 
-/** The two ends of a movement: { from, way: { name: change }, power }. `from` is the low end, where the weight is down. */
-export function ends(frames) {
-  const all = track(frames), names = Object.keys(NOISE);
+/** The two ends of a movement: { from, way: { name: change }, power }. `from` is the low end, where the weight is down. `at`: where they are, when that is known (0 to 1, both). */
+export function ends(frames, at = null) {
+  const all = at ? at.map(x => track(frames)[Math.round(x * 60)]) : track(frames), names = Object.keys(NOISE);
   let best = null;
   for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) {
     const far = names.reduce((sum, n) => sum + ((all[i].m[n][0] - all[k].m[n][0]) / NOISE[n]) ** 2, 0);

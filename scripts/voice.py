@@ -22,7 +22,7 @@ FILES = {
     "kokoro.onnx": ("kokoro-v1.0.onnx", "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"),
     "voices.bin": ("voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"),
 }
-PACKS = {"heart": ("af_heart", 0.95), "heart-slow": ("af_heart", 0.8), "michael": ("am_michael", 0.95), "michael-slow": ("am_michael", 0.8)}
+PACKS = {"heart": ("af_heart", 0.95), "michael": ("am_michael", 0.95)}
 # A line that ends in ~2, ~3 or ~4 is another take of a word that comes up again and again. The model has no setting for
 # intonation and says the same thing the same way every time, so a take borrows a little of a related voice, and of its pace.
 TAKES = {

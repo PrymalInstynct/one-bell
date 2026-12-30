@@ -1,8 +1,6 @@
 // Beeps, the bell, the voice, vibration, and keeping the screen on.
-import heartSlow from '../voice/heart-slow.bin?url';
 import heart from '../voice/heart.bin?url';
 import { cut, unpack, vary } from '../voice/lines.js';
-import michaelSlow from '../voice/michael-slow.bin?url';
 import michael from '../voice/michael.bin?url';
 import { app } from './state.js';
 
@@ -33,10 +31,10 @@ const SOUNDS = {
 };
 export function play(name, ...more) { if (app.device.beeps && audio?.state === 'running') SOUNDS[name](...more); }
 export function buzz(pattern) { if (app.device.buzz) try { navigator.vibrate?.(pattern); } catch { /* not allowed */ } }
-const VOICES = { heart: [heart, heartSlow], michael: [michael, michaelSlow] }, packs = {};
+const VOICES = { heart, michael }, packs = {};
 /** Loads the recordings of the chosen voice. They stay in memory, so a workout goes on talking without a connection. */
 function recordings() {
-  const url = (Object.hasOwn(VOICES, app.device.speaker) ? VOICES[app.device.speaker] : VOICES.heart)[app.device.slow ? 1 : 0];
+  const url = Object.hasOwn(VOICES, app.device.speaker) ? VOICES[app.device.speaker] : VOICES.heart;
   return packs[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.arrayBuffer(); }).then(unpack).catch(e => { delete packs[url]; throw e; });
 }
 /** Fetches the voice ahead of time, so the first sentence doesn't have to wait for it. */
@@ -53,7 +51,7 @@ export const hush = () => { turn++; busy = false; for (const s of playing) { try
 /** The voice of the browser, for what has no recording. */
 function improvise(text) {
   if (!('speechSynthesis' in window)) return;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = app.device.slow ? 0.85 : 1;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US';
   const voice = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en') && v.localService); u.voice = voice.find(v => /samantha|aria|jenny|google us/i.test(v.name)) ?? voice.find(v => v.lang === 'en-US') ?? null;
   speechSynthesis.speak(u);
 }
@@ -63,7 +61,7 @@ export async function speak(text, { wait = false, varied = false } = {}) {
   hush(); busy = true; const mine = turn, clips = await recorded(text, varied); if (mine !== turn) return; if (!app.device.voice) { busy = false; return; }
   if (!clips) { busy = false; improvise(text); return; }
   let at = audio.currentTime + 0.01;
-  playing = clips.map(buffer => { const s = audio.createBufferSource(); s.buffer = buffer; s.connect(audio.destination); s.start(at); at += buffer.duration + (app.device.slow ? 0.25 : 0.1); return s; });
+  playing = clips.map(buffer => { const s = audio.createBufferSource(); s.buffer = buffer; s.connect(audio.destination); s.start(at); at += buffer.duration + 0.1; return s; });
   playing.at(-1).onended = () => { if (mine === turn) { busy = false; playing = []; } };
 }
 /** Tells whether there is any voice to speak with: the recordings, or else one of the browser. Some browsers, mostly on Linux, have none, and only know after a moment. */

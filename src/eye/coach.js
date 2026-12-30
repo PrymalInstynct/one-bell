@@ -8,8 +8,10 @@ import { lost, turnsOf } from './lost.js';
 
 /** These end lying down, so the repetition is over at the low end. */
 const LYING = new Set(['get-up', 'half-get-up', 'sit-up-press']);
+/** Around the head, one way or the other: only in front and right behind the head does the body look the same both ways, so those are the ends. Back in front, a round is done. */
+const AROUND = { halo: [0, 0.5] };
 /** The hands go around the body here, half the time out of sight. */
-const HIDDEN = new Set(['halo', 'slingshot', 'figure-eight']);
+const HIDDEN = new Set(['slingshot', 'figure-eight']);
 /** Which check a repetition fails that turns around too early: at the low end, and at the high end. The quick lifts turn around where they like. */
 const QUICK = ['swing', 'one-hand-swing', 'hand-to-hand-swing', 'clean', 'high-pull', 'snatch', 'thruster', 'push-press'];
 const early = (move, end) => (QUICK.includes(move) ? null : checksFor(move).find(id => (end === 'low' ? ['depth', 'tip'] : ['tall', 'lock', 'bridge', 'over']).includes(id)) ?? null);
@@ -17,7 +19,7 @@ const plans = new Map();
 /** How to watch a movement, worked out from its figure: the ends for each side, and whether both ends count (left and right in turn). */
 export function plan(move) {
   if (plans.has(move)) return plans.get(move);
-  const m = MOVES[move], pace = duration(m.frames) / m.beats, doneAt = LYING.has(move) ? 'low' : 'high', own = ends(m.frames), far = farthest(own, track(m.frames));
+  const m = MOVES[move], pace = duration(m.frames) / m.beats, doneAt = LYING.has(move) || AROUND[move] ? 'low' : 'high', own = ends(m.frames, AROUND[move]), far = farthest(own, track(m.frames));
   let turns = 0;
   if (m.beats > 1) { const see = follow({ pace, doneAt, far }), one = track(m.frames, 40); for (let k = 0; k < 4; k++) one.forEach((x, i) => { const p = place(own, x.m); if (see(p.at, p.off, (k + i / 40) * pace * m.beats)?.rep && k) turns++; }); }
   const start = place(own, track(m.frames, 1)[0].m).at, fresh = m.beats === 1 && (doneAt === 'high' ? start > 0.7 : start < 0.3);
@@ -52,7 +54,7 @@ const WAIT = 1.2; // the same for someone who still has a bit to go
 export function coach(move, side = null) {
   const p = plan(move), ids = checksFor(move), sides = p.L ? ['R', 'L'] : ['R'], state = { reps: 0, marks: '', at: null, view: 'none', last: null, cues: {} };
   const eyes = sides.map(s => ({ side: s, end: p[s], legs: legsOf(p[s]), done: [], odd: null, frames: [], sees: (p.both ? ['high', 'low'] : [p.doneAt]).map(doneAt => follow({ pace: p.both ? p.pace * 2 : p.pace, doneAt, fresh: p.fresh, far: p.far })) }));
-  const times = [], told = {}, trust = {}; let spoke = -Infinity, lastSeen = null, held = null, fixing = null, open = null, tries = 0, lead = eyes.find(e => e.side === side) ?? eyes[0]; const astray = p.counts && p.turns >= 1 && p.pace < 4 && !lying(move) ? lost(p) : null; // very slow movements, those on the back and those without a clear there and back would set it off by themselves
+  const times = [], told = {}, trust = {}; let spoke = -Infinity, lastSeen = null, held = null, fixing = null, open = null, tries = 0, lead = eyes.find(e => e.side === side) ?? eyes[0]; const astray = p.counts && p.turns >= 1 && p.pace < 4 && !lying(move) && !AROUND[move] ? lost(p) : null; // very slow movements, those on the back, those with the hands behind the head and those without a clear there and back would set it off by themselves
 
   /** Is the part of the body in view that a repetition stopped short with? */
   const sees = (eye, id) => (['lock', 'over'].includes(id) ? (p.L ? trust[`elbow${eye.side}`] : Math.max(trust.elbowR, trust.elbowL)) : Math.max(trust.thighR, trust.thighL)) >= 0.5;

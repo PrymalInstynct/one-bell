@@ -84,6 +84,12 @@ describe('player', () => {
     const result = summary(capped.state, w);
     expect(result.score).toBe(0.5); expect(result.items[0].reps).toBe(11); expect(result.items[0].sets).toBeGreaterThan(1);
   });
+  it('says how long as many rounds as possible still goes on', () => {
+    const w = make('density', 20), main = w.blocks.findIndex(b => b.cap), { cap } = w.blocks[main], said = []; let state = start(w);
+    while (state.list[state.i].block !== main || state.list[state.i].do !== 'work') state = skip(state).state;
+    for (let t = 0; t < cap + 5 && state.list[state.i]?.block === main; t++) { const r = tick(state, 1); if (r.events.includes('togo')) said.push(announce('togo', r.state, w.blocks)); state = t % 40 === 39 && r.state.list[r.state.i].do === 'work' && r.state.list[r.state.i].block === main ? done(r.state).state : r.state; }
+    expect(cap).toBeGreaterThan(300); expect(said).toEqual(['10 minutes to go', '5 minutes to go', '2 minutes to go', '1 minute to go'].slice(cap > 600 ? 0 : 1));
+  });
   it('pauses instead of racing ahead after the phone slept', () => { const r = tick(start(make('intervals')), 300); expect(r.state.paused).toBe(true); expect(r.state.i).toBe(0); expect(tick(r.state, 1).state).toBe(r.state); });
   it('goes back and counts the set again', () => {
     let state = start(make('pairs')); while (!state.list[state.i].reps) state = skip(state).state;

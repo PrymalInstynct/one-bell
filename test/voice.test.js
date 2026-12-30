@@ -11,7 +11,7 @@ const known = new Set(lines()), has = x => known.has(x);
 
 describe('voice', () => {
   // When this fails, a text has changed: run `uv run scripts/voice.py`.
-  for (const name of ['heart', 'heart-slow', 'michael', 'michael-slow']) it(`has a recording of every sentence: ${name}`, () => {
+  for (const name of ['heart', 'michael']) it(`has a recording of every sentence: ${name}`, () => {
     const pack = open(name); expect(lines().filter(l => !pack.has(l))).toEqual([]); expect(Object.keys(pack.list).filter(l => !has(l))).toEqual([]);
     for (const l of lines()) { const b = new Uint8Array(pack.clip(l)); expect(b.length, l).toBeGreaterThan(500); expect(b[0] === 0xff && (b[1] & 0xe0) === 0xe0 || String.fromCharCode(...b.slice(0, 3)) === 'ID3', l).toBe(true); }
   });
@@ -39,7 +39,7 @@ describe('voice', () => {
     }
   });
   // One word for each second of breathing. A second is 6000 bytes: the recordings have 48 kbit/s.
-  for (const name of ['heart', 'heart-slow', 'michael', 'michael-slow']) it(`counts a breath without falling behind: ${name}`, () => { const pack = open(name); for (const word of ['In', 'Hold', 'Out', '2', '3', '4']) expect(pack.clip(word).byteLength / 6000, word).toBeLessThan(0.95); });
+  for (const name of ['heart', 'michael']) it(`counts a breath without falling behind: ${name}`, () => { const pack = open(name); for (const word of ['In', 'Hold', 'Out', '2', '3', '4']) expect(pack.clip(word).byteLength / 6000, word).toBeLessThan(0.95); });
   it('puts a text together from recordings, or not at all', () => {
     expect(cut('Rest. Next: Goblet squat. 8 reps. ', has)).toEqual(['Rest', 'Next: Goblet squat', '8 reps']); expect(cut('Time! Well done.', has)).toEqual(['Time! Well done']); expect(cut('Rest. Something else.', has)).toBeNull(); expect(cut('', has)).toBeNull();
   });

@@ -20,11 +20,11 @@ Choose from **12 workout formats**. Pair strength moves, race the clock in inter
 
 **Learn the movement.** Drag the 3D figure to see a swing from the side. Step through the hip hinge, see which muscles are working, and check common mistakes. The library includes 42 strength moves, 12 warm-ups, and 12 stretches. The demos run locally. Optional YouTube tutorials need internet access.
 
-**Keep both hands on the bell.** [Heart and Michael](docs/voice.md) announce the next move, rep target, and time remaining. Choose how much coaching you want and slow the voice down if you like. Adjust rests mid-workout or end early and keep the work you finished.
+**Keep both hands on the bell.** [Heart and Michael](docs/voice.md) announce the next move, rep target, and time remaining. Choose who speaks and how much coaching you want. Adjust rests mid-workout or end early and keep the work you finished.
 
 ## Camera coaching
 
-On a wide screen, you can compare your form with the 3D demo as you move. The pink lines follow your shoulders, hips, knees, and feet. Here, One Bell has counted two clean squats with 18 seconds left in the set.
+On a wide screen, you can compare your form with the 3D demo as you move. The pink lines follow your shoulders, hips, knees, and feet. Here, One Bell has counted two clean squats with 19 seconds left in the set.
 
 ![One Bell’s racked front squat workout. The 3D demo and a filmed lifter are both at the bottom of a squat. Pink lines trace the lifter’s pose, two green marks show clean reps, and the timeline shows a one-arm row up next.](docs/images/camera-coaching.png)
 
